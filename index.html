@@ -389,9 +389,9 @@
       }
 
       const milestones = [
-        { label: "PR/payment received", samples: data.pr_samples, low: data.pr_p25_days, median: data.pr_median_days, high: data.pr_p75_days },
-        { label: "VFS slot booked", samples: data.vfs_book_samples, low: data.vfs_book_p25_days, median: data.vfs_book_median_days, high: data.vfs_book_p75_days },
-        { label: "VFS appointment", samples: data.appointment_samples, low: data.appointment_p25_days, median: data.appointment_median_days, high: data.appointment_p75_days }
+        { label: "PR/payment received", samples: data.pr_samples, low: data.pr_p25_days, median: data.pr_median_days, high: data.pr_p75_days, source: data.pr_source },
+        { label: "VFS slot booking mail", samples: data.vfs_book_samples, low: data.vfs_book_p25_days, median: data.vfs_book_median_days, high: data.vfs_book_p75_days, source: data.vfs_book_source },
+        { label: "VFS appointment", samples: data.appointment_samples, low: data.appointment_p25_days, median: data.appointment_median_days, high: data.appointment_p75_days, source: data.appointment_source }
       ];
       results.replaceChildren();
       for (const milestone of milestones) {
@@ -401,7 +401,12 @@
         title.textContent = milestone.label;
         const detail = document.createElement("p");
         detail.className = "note";
-        if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
+        if (milestone.samples < 5 && milestone.source === "November 2026 Bashig report") {
+          const low = formatDate(addDays(submissionDate, milestone.low));
+          const median = formatDate(addDays(submissionDate, milestone.median));
+          const high = formatDate(addDays(submissionDate, milestone.high));
+          detail.textContent = `November 2026 reported range: ${low} – ${high} (middle estimate: ${median}).`;
+        } else if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
           detail.textContent = "Coming soon — at least 5 private reports with this milestone are needed.";
         } else {
           const low = formatDate(addDays(submissionDate, milestone.low));

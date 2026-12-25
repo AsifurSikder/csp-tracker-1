@@ -393,6 +393,7 @@ function estimate(category, submitted){
   if (dayDiff(q.prCutoff, submitted) <= 0){
     return { already: true };
   }
+  if (q.rate <= 0) return { stalled: true };
   const start = pd(q.reportedOn);
   const pr = addWorkingDays(start, Math.max(1, Math.round(q.rate * k)));
   const slot = addWorkingDays(pr, 5);
@@ -410,9 +411,13 @@ function renderEstimate(){
       <div class="estrow"><div><b>On or before the latest reported cutoff</b><small>The latest PR-mail cutoff date is ${fmt(pd(q.prCutoff))}. Some applicants are still pending, so check your email (including spam) and CSP account.</small></div></div>`;
     return;
   }
+  if (e.stalled){
+    $("estOut").innerHTML = '<div class="estrow"><div><b>No reliable date estimate yet</b><small>The latest daily reports show no PR-cutoff movement over working days. A date estimate will resume when the cutoff starts moving again.</small></div></div>';
+    return;
+  }
   const info = PACE_INFO[cat];
   const paceTxt = info && info.readings >= 2
-    ? `Pace ${q.rate.toFixed(1)} working days per day, based on ${info.readings} recent log readings.`
+    ? `Rolling pace ${q.rate.toFixed(1)} working days per cutoff day, based on the latest ${info.readings} daily-log intervals (newer intervals weighted more).`
     : `Default pace ${q.rate} working days per day. Not enough log readings yet, so confidence is low.`;
   const catNote = (cat === "other" ? QUEUE_NOTE_OTHER + " " : "") + paceTxt;
   $("estOut").innerHTML = `
@@ -547,6 +552,17 @@ function workingBetween(a, b){
   while (d < end){ d = new Date(d.getTime() + 864e5); if (isWorking(d)) n++; }
   return n;
 }
+function rollingPace(intervals){
+  const recent = intervals.slice(-3);
+  if (recent.length < 2) return null;
+  const weightedProgress = recent.reduce((sum, interval, index) => {
+    const weight = index + 1;
+    return sum + interval.cutoffDaysPerWorkingDay * weight;
+  }, 0) / (recent.length * (recent.length + 1) / 2);
+  return weightedProgress > 0
+    ? Math.min(6, Math.max(0.5, 1 / weightedProgress))
+    : 0;
+}
 async function loadPattern(){
   const out = $("patternOut");
   try {
@@ -638,17 +654,16 @@ async function loadPace(){
           state[cat].reportedOn = last.log_date;
         }
       }
-      const pts = [];
+      const intervals = [];
       for (let i = 1; i < rs.length; i++){
         const advanced = dayDiff(rs[i-1].pr_through, rs[i].pr_through);
-        if (advanced <= 0) continue;
-        const rate = workingBetween(rs[i-1].log_date, rs[i].log_date) / advanced;
-        if (rate >= 0.5 && rate <= 6) pts.push(rate);
+        const elapsed = workingBetween(rs[i-1].log_date, rs[i].log_date);
+        if (advanced < 0 || elapsed <= 0) continue;
+        intervals.push({ cutoffDaysPerWorkingDay: advanced / elapsed });
       }
-      const recent = pts.slice(-3);
-      if (recent.length >= 2){
-        state[cat].rate = recent.reduce((a, b) => a + b, 0) / recent.length;
-      }
+      const rate = rollingPace(intervals);
+      if (rate !== null) state[cat].rate = rate;
+      const recent = intervals.slice(-3);
       info[cat] = { readings: recent.length };
     }
     QUEUE_STATE = state;

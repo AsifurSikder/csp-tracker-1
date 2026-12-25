@@ -105,9 +105,22 @@ select option{color:#111}
 
 
 footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center}
+body.maintenance> :not(#maintenance-screen){display:none!important}
+.maintenance-screen{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 20%,rgba(127,119,255,.2),transparent 55%),var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+.maintenance-card{width:min(100%,560px);padding:clamp(28px,6vw,52px);border:1px solid var(--line);border-radius:24px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.maintenance-card h1{margin:0 0 12px;font:700 clamp(28px,6vw,42px)/1.15 Fraunces,Georgia,serif}
+.maintenance-card p{margin:0;color:var(--muted);line-height:1.7}
 </style>
 </head>
-<body>
+<body class="maintenance">
+
+<section class="maintenance-screen" id="maintenance-screen" role="status" aria-live="polite">
+  <div class="maintenance-card">
+    <div class="kicker">Dhaka CSP &amp; VFS Tracker</div>
+    <h1>Temporarily unavailable</h1>
+    <p>We’re making a few updates. Please check back soon. This pause does not affect information already stored in Supabase.</p>
+  </div>
+</section>
 
 <nav class="top glass" aria-label="Main">
   <span class="brand">CSP &amp; VFS Tracker</span>
@@ -319,6 +332,7 @@ footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center
 const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
 const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
 const SITE_URL = "https://csp-tracker.live";
+const SITE_MAINTENANCE = true;
 /* Table and view names expected in Supabase (see the notes below the code). */
 const TABLE_SUBMISSIONS = "submissions";
 const VIEW_LIVE_TOTALS = "live_totals";
@@ -680,16 +694,18 @@ async function loadPace(){
 }
 
 /* ========= INIT ========= */
-renderEstimate();
-toggleCorrections();
-loadWall();
-loadPattern();
-loadCorrections();
-loadVisaOutcomes();
-loadPace();
-let chartTries = 0;
-const bootChart = () => { if (window.Chart || chartTries++ > 25) loadTotals(); else setTimeout(bootChart, 200); };
-bootChart();
+if (!SITE_MAINTENANCE){
+  renderEstimate();
+  toggleCorrections();
+  loadWall();
+  loadPattern();
+  loadCorrections();
+  loadVisaOutcomes();
+  loadPace();
+  let chartTries = 0;
+  const bootChart = () => { if (window.Chart || chartTries++ > 25) loadTotals(); else setTimeout(bootChart, 200); };
+  bootChart();
+}
 </script>
 </body>
 </html>

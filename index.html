@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a1f">
   <meta name="description" content="Bashig community-reported CSP and VFS updates for Bachelor and Master's applicants.">
-  <title>Dhaka CSP &amp; VFS Tracker</title>
+  <title>Dhaka CSP &amp; VFS Tracker · Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
@@ -68,11 +68,13 @@
     .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
     .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
     .forecast-row { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #100f22; }
+    .preview-banner { margin: 0 0 18px; padding: 12px 16px; border: 1px solid #fbbf24; border-radius: 12px; background: #3a2c0f; color: #fde68a; text-align: center; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
   </style>
 </head>
 <body>
   <main>
+    <p class="preview-banner" role="status">Preview build — the live website is in maintenance mode. Form submissions are disabled here.</p>
     <section class="card verse" aria-label="Surah Ad-Duha verse 5">
       <p class="arabic" dir="rtl" lang="ar">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
       <p class="translation" lang="bn">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
@@ -190,6 +192,12 @@
   <script>
     const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
     const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
+
+    const updateForm = document.getElementById("updateForm");
+    updateForm.querySelectorAll("input, select, button").forEach(control => {
+      control.disabled = true;
+    });
+    document.getElementById("submitUpdate").textContent = "Submissions disabled in preview";
 
     function formatCutoff(value) {
       if (!value) return "No report yet";

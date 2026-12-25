@@ -66,6 +66,8 @@
     .toggle-row input:focus-visible + .toggle { outline: 2px solid #f3f1ff; outline-offset: 3px; }
     .wall { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
+    .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
+    .forecast-row { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #100f22; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
   </style>
 </head>
@@ -115,8 +117,22 @@
 
     <section class="card" style="margin-top:16px">
       <h2>When is my turn?</h2>
-      <p class="cutoff">Coming soon</p>
-      <p class="note">More dated cutoff updates are needed before we can estimate a turn. Individual processing times vary; this community update is not an official guarantee.</p>
+      <p class="note">Estimates use anonymized applicant-reported dates. They are ranges, not guarantees; real processing times vary.</p>
+      <form id="forecastForm">
+        <label>Category
+          <select name="category" required>
+            <option value="bachelor">Bachelor</option>
+            <option value="masters">Master's</option>
+          </select>
+        </label>
+        <label>Your CSP submission date
+          <input name="csp_submission_date" type="date" required>
+        </label>
+        <button id="forecastButton" type="submit">Estimate my timeline</button>
+      </form>
+      <div id="forecastResults" class="forecast-results" role="status" aria-live="polite">
+        <p class="note">Loading anonymized reports…</p>
+      </div>
     </section>
 
     <section class="card" style="margin-top:16px" id="contribute">
@@ -186,6 +202,71 @@
         minute: "2-digit",
         timeZone: "UTC"
       }).format(date) + " (Dhaka time)";
+    }
+
+    let forecastStats = [];
+
+    function addDays(dateValue, days) {
+      const date = new Date(`${dateValue}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + Math.round(days));
+      return date;
+    }
+
+    function formatDate(date) {
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+      }).format(date);
+    }
+
+    function renderForecast(category, submissionDate) {
+      const results = document.getElementById("forecastResults");
+      const data = forecastStats.find(row => row.category === category);
+      if (!data) {
+        results.textContent = "Anonymized forecast data is temporarily unavailable.";
+        return;
+      }
+
+      const milestones = [
+        { label: "PR/payment received", samples: data.pr_samples, low: data.pr_p25_days, median: data.pr_median_days, high: data.pr_p75_days },
+        { label: "VFS slot booked", samples: data.vfs_book_samples, low: data.vfs_book_p25_days, median: data.vfs_book_median_days, high: data.vfs_book_p75_days },
+        { label: "VFS appointment", samples: data.appointment_samples, low: data.appointment_p25_days, median: data.appointment_median_days, high: data.appointment_p75_days }
+      ];
+      results.replaceChildren();
+      for (const milestone of milestones) {
+        const row = document.createElement("div");
+        row.className = "forecast-row";
+        const title = document.createElement("strong");
+        title.textContent = milestone.label;
+        const detail = document.createElement("p");
+        detail.className = "note";
+        if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
+          detail.textContent = "Coming soon — at least 5 private reports with this milestone are needed.";
+        } else {
+          const low = formatDate(addDays(submissionDate, milestone.low));
+          const median = formatDate(addDays(submissionDate, milestone.median));
+          const high = formatDate(addDays(submissionDate, milestone.high));
+          detail.textContent = `Estimated range: ${low} – ${high} (middle estimate: ${median}; based on ${milestone.samples} reports).`;
+        }
+        row.append(title, detail);
+        results.append(row);
+      }
+    }
+
+    async function loadForecastStats() {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      if (!response.ok) throw new Error(`Forecast stats request failed (${response.status}).`);
+      forecastStats = await response.json();
+      const fields = new FormData(document.getElementById("forecastForm"));
+      if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
+      else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";
     }
 
     async function loadBashigTotals() {
@@ -295,6 +376,7 @@
         status.textContent = "Thank you. Your update was received privately; any wall name will appear only after approval.";
         loadBashigTotals();
         loadWallNames();
+        loadForecastStats().catch(error => console.error(error));
       } catch (error) {
         console.error(error);
         status.textContent = "Could not submit the update. Please try again later.";
@@ -303,8 +385,24 @@
       }
     });
 
+    document.getElementById("forecastForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      renderForecast(fields.get("category"), fields.get("csp_submission_date"));
+    });
+
+    document.getElementById("forecastForm").addEventListener("input", event => {
+      const form = event.currentTarget;
+      const fields = new FormData(form);
+      if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
+    });
+
     loadBashigTotals();
     loadWallNames();
+    loadForecastStats().catch(error => {
+      console.error(error);
+      document.getElementById("forecastResults").textContent = "Anonymized forecast data is temporarily unavailable.";
+    });
   </script>
 </body>
 </html>

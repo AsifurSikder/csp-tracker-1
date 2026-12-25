@@ -124,7 +124,7 @@
 
     <section class="card" style="margin-top:16px">
       <h2>When is my turn?</h2>
-      <p class="note">Estimates use anonymized applicant-reported dates. They are ranges, not guarantees; real processing times vary.</p>
+      <p class="note">Estimates use anonymized applicant-reported dates. Predicted dates move to the next working day, excluding Friday, Saturday, Sunday and listed public/embassy holidays. Ranges are estimates, not guarantees.</p>
       <form id="forecastForm">
         <label>Category
           <select name="category" required>
@@ -364,11 +364,22 @@
     }
 
     let forecastStats = [];
+    const offDays = new Set();
 
     function addDays(dateValue, days) {
       const date = new Date(`${dateValue}T00:00:00Z`);
       date.setUTCDate(date.getUTCDate() + Math.round(days));
-      return date;
+      return nextWorkingDate(date);
+    }
+
+    function nextWorkingDate(date) {
+      const next = new Date(date);
+      while (true) {
+        const iso = next.toISOString().slice(0, 10);
+        const weekend = next.getUTCDay() === 5 || next.getUTCDay() === 6 || next.getUTCDay() === 0;
+        if (!weekend && !offDays.has(iso)) return next;
+        next.setUTCDate(next.getUTCDate() + 1);
+      }
     }
 
     function formatDate(date) {
@@ -424,14 +435,27 @@
     }
 
     async function loadForecastStats() {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        }
-      });
-      if (!response.ok) throw new Error(`Forecast stats request failed (${response.status}).`);
-      forecastStats = await response.json();
+      const [forecastResponse, offDaysResponse] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        }),
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_off_days`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        })
+      ]);
+      if (!forecastResponse.ok) throw new Error(`Forecast stats request failed (${forecastResponse.status}).`);
+      forecastStats = await forecastResponse.json();
+      if (offDaysResponse.ok) {
+        offDays.clear();
+        const rows = await offDaysResponse.json();
+        for (const row of rows) if (row.off_day) offDays.add(row.off_day);
+      }
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

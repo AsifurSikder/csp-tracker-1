@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a1f">
   <meta name="description" content="Bashig community-reported CSP and VFS updates for Bachelor and Master's applicants.">
-  <title>Dhaka CSP &amp; VFS Tracker · Preview</title>
+  <title>Dhaka CSP &amp; VFS Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
@@ -75,13 +75,11 @@
     .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
     .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
     .forecast-row { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #100f22; }
-    .preview-banner { margin: 0 0 18px; padding: 12px 16px; border: 1px solid #fbbf24; border-radius: 12px; background: #3a2c0f; color: #fde68a; text-align: center; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
   </style>
 </head>
 <body>
   <main>
-    <p class="preview-banner" role="status">Preview build — the live website is in maintenance mode. Form submissions are disabled here.</p>
     <section class="card verse" aria-label="Surah Ad-Duha verse 5">
       <p class="arabic" dir="rtl" lang="ar">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
       <p class="translation" lang="bn">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
@@ -89,7 +87,7 @@
     </section>
 
     <header>
-      <div class="eyebrow" id="reportDate">Bashig community update · 25 Dec 2026</div>
+      <div class="eyebrow" id="reportDate">Bashig community update · 25 December 2026</div>
       <h1>Dhaka CSP &amp; VFS Tracker</h1>
       <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Names and individual application dates stay private.</p>
     </header>
@@ -146,7 +144,7 @@
 
     <section class="card" style="margin-top:16px" id="contribute">
       <h2>Help keep the tracker updated</h2>
-      <p class="note">Your name and dates are private. Turn on the toggle if you want to request a name on the appreciation wall; names appear only after review.</p>
+      <p class="note">Submitted dates are saved privately and automatically contribute to anonymous timeline estimates. Your name is private; only opt-in names approved for the appreciation wall are shown.</p>
       <form id="updateForm">
         <label>Your name (optional)
           <input name="applicant_name" maxlength="60" autocomplete="name" placeholder="Leave blank to stay anonymous">
@@ -253,8 +251,7 @@
     const vfsFeeDateIso = document.getElementById("vfsFeeSubmittedDateIso");
     const vfsFeeTime = document.getElementById("vfsFeeSubmittedTime");
     const vfsFeeTimestamp = document.getElementById("vfs_fee_submitted_at");
-    submitUpdate.textContent = "Submissions disabled in preview";
-    submitUpdate.disabled = true;
+    submitUpdate.textContent = "Send private update";
 
     function dateToIso(value) {
       const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
@@ -307,6 +304,7 @@
 
     function updateVfsFeeTimestamp() {
       const time = /^([1-9]|1[0-2]):([0-5]\d)\s?(AM|PM)$/i.exec(vfsFeeTime.value.trim());
+      vfsFeeTime.setCustomValidity("");
       if (!vfsFeeDateIso.value || !time) {
         vfsFeeTimestamp.value = "";
         return;
@@ -355,8 +353,8 @@
       if (!value) return "No report yet";
       const date = new Date(`${value}Z`);
       return new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "2-digit",
+        day: "numeric",
+        month: "long",
         year: "numeric",
         hour: "numeric",
         minute: "2-digit",
@@ -375,8 +373,8 @@
 
     function formatDate(date) {
       return new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "2-digit",
+        day: "numeric",
+        month: "long",
         year: "numeric",
         timeZone: "UTC"
       }).format(date);
@@ -445,8 +443,8 @@
         if (reportDates.length) {
           const date = new Date(`${reportDates[reportDates.length - 1]}T00:00:00Z`);
           document.getElementById("reportDate").textContent = `Bashig community update · ${new Intl.DateTimeFormat("en-GB", {
-            day: "2-digit",
-            month: "2-digit",
+            day: "numeric",
+            month: "long",
             year: "numeric",
             timeZone: "UTC"
           }).format(date)}`;
@@ -495,9 +493,80 @@
       }
     }
 
-    updateForm.addEventListener("submit", event => {
+    function buildUpdatePayload(fields) {
+      const payload = {
+        p_applicant_name: String(fields.get("applicant_name") || "").trim() || null,
+        p_show_name: fields.get("show_name") === "on",
+        p_category: fields.get("category"),
+        p_csp_submission_date: fields.get("csp_submission_date"),
+        p_pr_received_date: null,
+        p_correction_received_date: null,
+        p_vfs_fee_submitted_at: null,
+        p_vfs_slot_booked_date: null,
+        p_vfs_appointment_date: null
+      };
+      if (fields.get("update_status") === "pr_received") {
+        payload.p_pr_received_date = fields.get("pr_received_date");
+      } else if (fields.get("update_status") === "correction_received") {
+        payload.p_correction_received_date = fields.get("correction_received_date");
+        payload.p_vfs_fee_submitted_at = fields.get("vfs_fee_submitted_at");
+      } else if (fields.get("update_status") === "vfs_slot_booked") {
+        payload.p_vfs_slot_booked_date = fields.get("vfs_slot_booked_date");
+        payload.p_vfs_appointment_date = fields.get("vfs_appointment_date");
+      }
+      return payload;
+    }
+
+    updateForm.addEventListener("submit", async event => {
       event.preventDefault();
-      document.getElementById("formStatus").textContent = "Submissions are disabled in this preview.";
+      const status = document.getElementById("formStatus");
+      if (!updateForm.reportValidity()) return;
+      updateVfsFeeTimestamp();
+      const fields = new FormData(updateForm);
+      if (fields.get("update_status") === "correction_received" && !fields.get("vfs_fee_submitted_at")) {
+        vfsFeeTime.setCustomValidity("Enter the date and time VFS fees were submitted.");
+        vfsFeeTime.reportValidity();
+        return;
+      }
+
+      const payload = buildUpdatePayload(fields);
+
+      submitUpdate.disabled = true;
+      status.textContent = "Saving your update privately…";
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_submit_update`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          const errorBody = await response.text();
+          throw new Error(`Update submission failed (${response.status}): ${errorBody}`);
+        }
+
+        updateForm.reset();
+        document.querySelectorAll("[data-date-target]").forEach(syncDateInput);
+        vfsFeeTimestamp.value = "";
+        vfsFeeTime.setCustomValidity("");
+        applicantName.required = false;
+        updateStatusFields();
+        status.textContent = "Your update was saved privately and will contribute to anonymous estimates. Opt-in wall names appear only after approval.";
+        loadBashigTotals();
+        loadWallNames();
+        loadForecastStats().catch(error => {
+          console.error(error);
+          document.getElementById("forecastResults").textContent = "Your update was saved, but forecast data could not be refreshed.";
+        });
+      } catch (error) {
+        console.error(error);
+        status.textContent = "Could not save your update. Verify that the required Supabase migrations are applied, then try again.";
+      } finally {
+        submitUpdate.disabled = false;
+      }
     });
 
     document.getElementById("forecastForm").addEventListener("submit", event => {

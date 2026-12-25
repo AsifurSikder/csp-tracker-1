@@ -158,8 +158,9 @@
           </select>
         </label>
         <label>CSP submission date
-          <input name="csp_submission_date" type="date" required>
+          <input id="cspSubmissionDateDisplay" data-date-target="cspSubmissionDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY" required>
         </label>
+        <input id="cspSubmissionDateIso" name="csp_submission_date" type="hidden">
         <label>Update status
           <select name="update_status" id="updateStatus" required>
             <option value="">Select…</option>
@@ -170,16 +171,19 @@
         </label>
         <div class="date-fields" id="prFields" hidden>
           <label>PR payment link received / PR fees paid date
-            <input name="pr_received_date" type="date">
+            <input id="prReceivedDateDisplay" data-date-target="prReceivedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
           </label>
+          <input id="prReceivedDateIso" name="pr_received_date" type="hidden">
         </div>
         <div class="date-fields" id="correctionFields" hidden>
           <label>Correction received date
-            <input name="correction_received_date" type="date">
+            <input id="correctionReceivedDateDisplay" data-date-target="correctionReceivedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
           </label>
+          <input id="correctionReceivedDateIso" name="correction_received_date" type="hidden">
           <label>Date VFS fees were submitted
-            <input id="vfsFeeSubmittedDate" type="date" lang="en-GB">
+            <input id="vfsFeeSubmittedDate" data-date-target="vfsFeeSubmittedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
           </label>
+          <input id="vfsFeeSubmittedDateIso" type="hidden">
           <label>Time VFS fees were submitted (12-hour)
             <input id="vfsFeeSubmittedTime" type="text" inputmode="text" placeholder="hh:mm AM/PM" pattern="(?:[1-9]|1[0-2]):[0-5][0-9] ?(?:[AaPp][Mm])" title="Use 12-hour time, for example 9:35 PM">
           </label>
@@ -187,13 +191,15 @@
         </div>
         <div class="date-fields" id="slotFields" hidden>
           <label>Date you booked the VFS slot
-            <input name="vfs_slot_booked_date" type="date">
+            <input id="vfsSlotBookedDateDisplay" data-date-target="vfsSlotBookedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
           </label>
+          <input id="vfsSlotBookedDateIso" name="vfs_slot_booked_date" type="hidden">
           <label>VFS appointment date
-            <input name="vfs_appointment_date" type="date">
+            <input id="vfsAppointmentDateDisplay" data-date-target="vfsAppointmentDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
           </label>
+          <input id="vfsAppointmentDateIso" name="vfs_appointment_date" type="hidden">
         </div>
-        <p class="note">Dates use DD/MM/YYYY. Enter the VFS-fee time as hh:mm AM/PM.</p>
+        <p class="note">Enter dates as DD/MM/YYYY and the VFS-fee time as hh:mm AM/PM.</p>
         <button id="submitUpdate" type="submit">Send private update</button>
       </form>
       <p id="formStatus" class="note" role="status" aria-live="polite"></p>
@@ -214,19 +220,44 @@
     const updateForm = document.getElementById("updateForm");
     const submitUpdate = document.getElementById("submitUpdate");
     const vfsFeeDate = document.getElementById("vfsFeeSubmittedDate");
+    const vfsFeeDateIso = document.getElementById("vfsFeeSubmittedDateIso");
     const vfsFeeTime = document.getElementById("vfsFeeSubmittedTime");
     const vfsFeeTimestamp = document.getElementById("vfs_fee_submitted_at");
     submitUpdate.textContent = "Submissions disabled in preview";
     submitUpdate.disabled = true;
 
+    function dateToIso(value) {
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+      if (!match) return "";
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (year < 1 || month < 1 || month > 12 || day < 1) return "";
+      const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      if (day > daysInMonth[month - 1]) return "";
+      return `${match[3]}-${match[2]}-${match[1]}`;
+    }
+
+    function syncDateInput(input) {
+      const isoValue = dateToIso(input.value);
+      document.getElementById(input.dataset.dateTarget).value = isoValue;
+      input.setCustomValidity(input.value.trim() && !isoValue ? "Enter a valid date as DD/MM/YYYY." : "");
+    }
+
+    document.querySelectorAll("[data-date-target]").forEach(input => {
+      input.addEventListener("input", () => syncDateInput(input));
+      syncDateInput(input);
+    });
+
     function updateVfsFeeTimestamp() {
       const time = /^([1-9]|1[0-2]):([0-5]\d)\s?(AM|PM)$/i.exec(vfsFeeTime.value.trim());
-      if (!vfsFeeDate.value || !time) {
+      if (!vfsFeeDateIso.value || !time) {
         vfsFeeTimestamp.value = "";
         return;
       }
       const hours = Number(time[1]) % 12 + (time[3].toUpperCase() === "PM" ? 12 : 0);
-      vfsFeeTimestamp.value = `${vfsFeeDate.value}T${String(hours).padStart(2, "0")}:${time[2]}:00`;
+      vfsFeeTimestamp.value = `${vfsFeeDateIso.value}T${String(hours).padStart(2, "0")}:${time[2]}:00`;
     }
 
     vfsFeeDate.addEventListener("input", updateVfsFeeTimestamp);
@@ -244,9 +275,15 @@
         fieldSet.hidden = !visible;
         fieldSet.querySelectorAll('input:not([type="hidden"])').forEach(input => {
           input.required = visible;
-          if (!visible) input.value = "";
+          if (!visible) {
+            input.value = "";
+            if (input.dataset.dateTarget) syncDateInput(input);
+          }
         });
-        if (!visible && id === "correctionFields") vfsFeeTimestamp.value = "";
+        if (!visible && id === "correctionFields") {
+          vfsFeeTimestamp.value = "";
+          updateVfsFeeTimestamp();
+        }
       }
     }
 

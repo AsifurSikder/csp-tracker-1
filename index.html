@@ -387,6 +387,7 @@ $("shareBtn2").addEventListener("click", shareLink);
 /* ========= 2. TIMELINE ESTIMATOR ========= */
 let QUEUE_STATE = null;   // filled from daily_log when the page loads
 let PACE_INFO = {};       // readings used per category
+let PACE_LOAD_ERROR = false;
 function estimate(category, submitted){
   const q = (QUEUE_STATE && QUEUE_STATE[category]) || QUEUES[category] || QUEUES.bachelor;
   const k = Math.max(0, dayDiff(q.prCutoff, submitted));
@@ -416,9 +417,11 @@ function renderEstimate(){
     return;
   }
   const info = PACE_INFO[cat];
-  const paceTxt = info && info.readings >= 2
-    ? `Rolling pace ${q.rate.toFixed(1)} working days per cutoff day, based on the latest ${info.readings} daily-log intervals (newer intervals weighted more).`
-    : `Default pace ${q.rate} working days per day. Not enough log readings yet, so confidence is low.`;
+  const paceTxt = PACE_LOAD_ERROR
+    ? `Could not load daily_log; using fallback pace of ${q.rate} working days per cutoff day.`
+    : info && info.observed
+      ? `Observed rolling pace ${q.rate.toFixed(1)} working days per cutoff day from ${info.readings} recent daily-log interval${info.readings === 1 ? "" : "s"}${info.readings === 1 ? " (low confidence)" : " (newer intervals weighted more)"}.`
+      : `Fallback pace ${q.rate} working days per cutoff day. Add dated daily_log snapshots with cutoff movement to improve it.`;
   const catNote = (cat === "other" ? QUEUE_NOTE_OTHER + " " : "") + paceTxt;
   $("estOut").innerHTML = `
     <div class="estrow"><div>PR mail / VFS payment link<small>Estimated</small></div><b>${fmt(e.pr)}</b></div>
@@ -554,14 +557,13 @@ function workingBetween(a, b){
 }
 function rollingPace(intervals){
   const recent = intervals.slice(-3);
-  if (recent.length < 2) return null;
+  if (!recent.length) return null;
   const weightedProgress = recent.reduce((sum, interval, index) => {
     const weight = index + 1;
     return sum + interval.cutoffDaysPerWorkingDay * weight;
   }, 0) / (recent.length * (recent.length + 1) / 2);
-  return weightedProgress > 0
-    ? Math.min(6, Math.max(0.5, 1 / weightedProgress))
-    : 0;
+  if (weightedProgress > 0) return Math.min(6, Math.max(0.5, 1 / weightedProgress));
+  return recent.length >= 2 ? 0 : null;
 }
 async function loadPattern(){
   const out = $("patternOut");
@@ -641,6 +643,7 @@ async function loadVisaOutcomes(){
 
 /* ========= PACE FROM DAILY LOG ========= */
 async function loadPace(){
+  PACE_LOAD_ERROR = false;
   try {
     const rows = await sbGet("daily_log?select=log_date,category,pr_through&pr_through=not.is.null&order=log_date.asc");
     const state = JSON.parse(JSON.stringify(QUEUES));
@@ -664,13 +667,14 @@ async function loadPace(){
       const rate = rollingPace(intervals);
       if (rate !== null) state[cat].rate = rate;
       const recent = intervals.slice(-3);
-      info[cat] = { readings: recent.length };
+      info[cat] = { readings: recent.length, observed: rate !== null };
     }
     QUEUE_STATE = state;
     PACE_INFO = info;
   } catch(err){
     QUEUE_STATE = null;
     PACE_INFO = {};
+    PACE_LOAD_ERROR = true;
   }
   renderEstimate();
 }

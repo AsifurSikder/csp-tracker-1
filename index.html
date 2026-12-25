@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -177,9 +177,13 @@
           <label>Correction received date
             <input name="correction_received_date" type="date">
           </label>
-          <label>Date and time VFS fees were submitted
-            <input name="vfs_fee_submitted_at" type="datetime-local">
+          <label>Date VFS fees were submitted
+            <input id="vfsFeeSubmittedDate" type="date" lang="en-GB">
           </label>
+          <label>Time VFS fees were submitted (12-hour)
+            <input id="vfsFeeSubmittedTime" type="text" inputmode="text" placeholder="hh:mm AM/PM" pattern="(?:[1-9]|1[0-2]):[0-5][0-9] ?(?:[AaPp][Mm])" title="Use 12-hour time, for example 9:35 PM">
+          </label>
+          <input id="vfs_fee_submitted_at" name="vfs_fee_submitted_at" type="hidden">
         </div>
         <div class="date-fields" id="slotFields" hidden>
           <label>Date you booked the VFS slot
@@ -189,6 +193,7 @@
             <input name="vfs_appointment_date" type="date">
           </label>
         </div>
+        <p class="note">Dates use DD/MM/YYYY. Enter the VFS-fee time as hh:mm AM/PM.</p>
         <button id="submitUpdate" type="submit">Send private update</button>
       </form>
       <p id="formStatus" class="note" role="status" aria-live="polite"></p>
@@ -208,8 +213,24 @@
 
     const updateForm = document.getElementById("updateForm");
     const submitUpdate = document.getElementById("submitUpdate");
+    const vfsFeeDate = document.getElementById("vfsFeeSubmittedDate");
+    const vfsFeeTime = document.getElementById("vfsFeeSubmittedTime");
+    const vfsFeeTimestamp = document.getElementById("vfs_fee_submitted_at");
     submitUpdate.textContent = "Submissions disabled in preview";
     submitUpdate.disabled = true;
+
+    function updateVfsFeeTimestamp() {
+      const time = /^([1-9]|1[0-2]):([0-5]\d)\s?(AM|PM)$/i.exec(vfsFeeTime.value.trim());
+      if (!vfsFeeDate.value || !time) {
+        vfsFeeTimestamp.value = "";
+        return;
+      }
+      const hours = Number(time[1]) % 12 + (time[3].toUpperCase() === "PM" ? 12 : 0);
+      vfsFeeTimestamp.value = `${vfsFeeDate.value}T${String(hours).padStart(2, "0")}:${time[2]}:00`;
+    }
+
+    vfsFeeDate.addEventListener("input", updateVfsFeeTimestamp);
+    vfsFeeTime.addEventListener("input", updateVfsFeeTimestamp);
 
     function updateStatusFields() {
       const status = document.getElementById("updateStatus").value;
@@ -221,10 +242,11 @@
       for (const [id, visible] of fieldSets) {
         const fieldSet = document.getElementById(id);
         fieldSet.hidden = !visible;
-        fieldSet.querySelectorAll("input").forEach(input => {
+        fieldSet.querySelectorAll('input:not([type="hidden"])').forEach(input => {
           input.required = visible;
           if (!visible) input.value = "";
         });
+        if (!visible && id === "correctionFields") vfsFeeTimestamp.value = "";
       }
     }
 

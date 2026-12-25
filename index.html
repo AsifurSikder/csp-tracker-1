@@ -401,11 +401,15 @@
         title.textContent = milestone.label;
         const detail = document.createElement("p");
         detail.className = "note";
-        if (milestone.samples < 5 && milestone.source === "November 2026 Bashig report") {
+        if (
+          milestone.samples < 5 &&
+          milestone.source &&
+          milestone.source !== "Live private reports needed"
+        ) {
           const low = formatDate(addDays(submissionDate, milestone.low));
           const median = formatDate(addDays(submissionDate, milestone.median));
           const high = formatDate(addDays(submissionDate, milestone.high));
-          detail.textContent = `November 2026 reported range: ${low} – ${high} (middle estimate: ${median}).`;
+          detail.textContent = `${milestone.source} range: ${low} – ${high} (middle estimate: ${median}).`;
         } else if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
           detail.textContent = "Coming soon — at least 5 private reports with this milestone are needed.";
         } else {

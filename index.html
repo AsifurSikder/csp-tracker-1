@@ -316,7 +316,7 @@ footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center
 <script>
 /* ========= CONFIGURATION ========= */
 const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
-const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6kno";
+const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
 const SITE_URL = "https://csp-tracker.live";
 /* Table and view names expected in Supabase (see the notes below the code). */
 const TABLE_SUBMISSIONS = "submissions";
@@ -506,6 +506,7 @@ $("contribForm").addEventListener("submit", async e => {
     toggleCorrections();
     showThanks(name || "Well wisher", !name);
   } catch(ex){
+    console.error("Supabase submission failed:", ex);
     err.textContent = "Could not send your update right now. Please try again in a moment.";
   } finally {
     btn.disabled = false; btn.textContent = "Send update";

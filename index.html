@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a1f">
-  <meta name="description" content="Bashig community-reported CSP and VFS update for Bachelor and Master's applicants.">
+  <meta name="description" content="Bashig community-reported CSP and VFS updates for Bachelor and Master's applicants.">
   <title>Dhaka CSP &amp; VFS Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -38,29 +41,57 @@
     .card { padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
     .cutoff { margin: 18px 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 750; line-height: 1.2; }
     .note { margin-bottom: 0; font-size: .92rem; }
+    .verse { margin: 18px 0 34px; text-align: center; }
+    .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
+    .verse .translation { margin: 0 0 4px; }
+    .verse .citation { margin: 0; font-size: .85rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
+    .stat { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #100f22; }
+    .stat span { display: block; color: #70e1d0; font-size: 1.7rem; font-weight: 750; }
+    .stat h3 { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 500; }
+    .category-title { margin: 0 0 10px; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
   </style>
 </head>
 <body>
   <main>
+    <section class="card verse" aria-label="Surah Ad-Duha verse 5">
+      <p class="arabic" dir="rtl" lang="ar">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
+      <p class="translation" lang="bn">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
+      <p class="citation">(Surah Ad-Duha 93:5)</p>
+    </section>
+
     <header>
-      <div class="eyebrow">Bashig community update · 25 Dec 2026</div>
+      <div class="eyebrow" id="reportDate">Bashig community update · 25 Dec 2026</div>
       <h1>Dhaka CSP &amp; VFS Tracker</h1>
-      <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions:</p>
+      <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Individual applicant records are kept private; this page shows aggregate counts only.</p>
     </header>
 
-    <section class="grid" aria-label="Latest PR and payment-link cutoffs">
-      <article class="card">
-        <h2>Bachelor</h2>
-        <p class="cutoff">24 Nov 2026<br>11:33 PM</p>
-        <p class="note">Latest reported CSP submission date and time through which applicants received a PR/payment link.</p>
+    <section class="grid" aria-label="Latest PR and payment-link cutoffs and anonymous totals">
+      <article class="card" data-category="bachelor">
+        <h2 class="category-title">Bachelor</h2>
+        <p class="cutoff" data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</p>
+        <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
+        <div class="stats">
+          <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
+          <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
+          <div class="stat"><span data-corrections>—</span><h3>Corrections received</h3></div>
+          <div class="stat"><span data-slots>—</span><h3>VFS slots booked</h3></div>
+        </div>
       </article>
-      <article class="card">
-        <h2>Master's</h2>
-        <p class="cutoff">24 Nov 2026<br>11:33 PM</p>
-        <p class="note">Latest reported CSP submission date and time through which applicants received a PR/payment link.</p>
+      <article class="card" data-category="masters">
+        <h2 class="category-title">Master's</h2>
+        <p class="cutoff" data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</p>
+        <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
+        <div class="stats">
+          <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
+          <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
+          <div class="stat"><span data-corrections>—</span><h3>Corrections received</h3></div>
+          <div class="stat"><span data-slots>—</span><h3>VFS slots booked</h3></div>
+        </div>
       </article>
     </section>
+    <p id="dataStatus" class="note" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
 
     <section class="card" style="margin-top:16px">
       <h2>When is my turn?</h2>
@@ -68,7 +99,63 @@
       <p class="note">More dated cutoff updates are needed before we can estimate a turn. Individual processing times vary; this community update is not an official guarantee.</p>
     </section>
 
-    <footer>Only the cutoff information supplied for this Bashig update is shown. No applicant names or other group reports are published here.</footer>
+    <footer>Names, CSP submission dates, PR dates, and individual VFS booking/appointment dates are not shown publicly. Only Bashig group data is used on this page.</footer>
   </main>
+  <script>
+    const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
+
+    function formatCutoff(value) {
+      if (!value) return "No report yet";
+      const date = new Date(`${value}Z`);
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "UTC"
+      }).format(date) + " (Dhaka time)";
+    }
+
+    async function loadBashigTotals() {
+      const status = document.getElementById("dataStatus");
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_public_totals`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        if (!response.ok) throw new Error(`Bashig totals request failed (${response.status}).`);
+        const rows = await response.json();
+        const reportDates = rows.map(row => row.report_date).filter(Boolean).sort();
+        if (reportDates.length) {
+          const date = new Date(`${reportDates[reportDates.length - 1]}T00:00:00Z`);
+          document.getElementById("reportDate").textContent = `Bashig community update · ${new Intl.DateTimeFormat("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC"
+          }).format(date)}`;
+        }
+        for (const row of rows) {
+          const card = document.querySelector(`[data-category="${row.category}"]`);
+          if (!card) continue;
+          card.querySelector("[data-cutoff]").textContent = formatCutoff(row.pr_payment_cutoff);
+          card.querySelector("[data-total]").textContent = row.applicant_count;
+          card.querySelector("[data-pr]").textContent = row.pr_received_count;
+          card.querySelector("[data-corrections]").textContent = row.correction_received_count;
+          card.querySelector("[data-slots]").textContent = row.vfs_slot_booked_count;
+        }
+        status.textContent = "Names and individual dates remain private; these are group totals only.";
+      } catch (error) {
+        console.error(error);
+        status.textContent = "Community totals are temporarily unavailable. No individual applicant details are displayed.";
+      }
+    }
+
+    loadBashigTotals();
+  </script>
 </body>
 </html>

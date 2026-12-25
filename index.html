@@ -9,16 +9,49 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      const saved = localStorage.getItem("csp-tracker-theme");
+      const theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.dataset.theme = theme;
+    }());
+  </script>
   <style>
     :root {
       color-scheme: dark;
       font-family: system-ui, sans-serif;
-      background: #0b0a1f;
-      color: #f3f1ff;
-      --muted: #b7b2cf;
-      --panel: #151329;
-      --line: #393451;
+      --bg: #090817;
+      --bg-elevated: #121126;
+      --panel: rgba(21, 19, 41, .92);
+      --panel-solid: #151329;
+      --panel-soft: #0f1024;
+      --text: #f7f5ff;
+      --muted: #aaa6c2;
+      --line: #343151;
       --accent: #9c8cff;
+      --accent-strong: #7564e8;
+      --success: #4ade80;
+      --success-soft: rgba(74, 222, 128, .12);
+      --verse: #17162c;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .24);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --bg-elevated: #ffffff;
+      --panel: rgba(255, 255, 255, .94);
+      --panel-solid: #ffffff;
+      --panel-soft: #f7f8fc;
+      --text: #17152b;
+      --muted: #68677a;
+      --line: #ddddea;
+      --accent: #6652d9;
+      --accent-strong: #5846c3;
+      --success: #168a50;
+      --success-soft: rgba(22, 138, 80, .10);
+      --verse: #eeecfb;
+      --shadow: 0 16px 40px rgba(42, 38, 80, .10);
     }
 
     * { box-sizing: border-box; }
@@ -26,60 +59,125 @@
     body {
       min-height: 100vh;
       margin: 0;
-      padding: 24px;
-      background: radial-gradient(ellipse at 50% 0, #282349, transparent 60%), #0b0a1f;
+      background:
+        radial-gradient(circle at 15% -10%, rgba(156, 140, 255, .18), transparent 28rem),
+        radial-gradient(circle at 90% 20%, rgba(112, 225, 208, .08), transparent 22rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background-color .2s ease, color .2s ease;
     }
 
-    main { width: min(100%, 900px); margin: 0 auto; }
-    header { padding: clamp(24px, 6vw, 52px) 0 24px; }
-    .eyebrow { color: #70e1d0; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-    h1 { margin: 8px 0; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.1; }
-    h2 { margin: 0; font-size: 1.2rem; }
+    main { width: min(100%, 980px); margin: 0 auto; padding: 18px 20px 48px; }
+    .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); font-weight: 800; text-decoration: none; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: var(--accent); color: #100f22; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a { padding: 8px 10px; border-radius: 9px; color: var(--muted); font-size: .86rem; text-decoration: none; }
+    .nav-links a:hover { background: var(--panel-soft); color: var(--text); }
+    .theme-button { flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--text); font-size: 1.05rem; }
+
+    header { padding: clamp(20px, 5vw, 44px) 0 24px; }
+    .eyebrow { color: #269b86; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 8px 0 12px; font-size: clamp(2.25rem, 8vw, 4.25rem); line-height: .98; letter-spacing: -.055em; }
+    h2 { margin: 0; font-size: 1.18rem; letter-spacing: -.015em; }
     p { color: var(--muted); line-height: 1.65; }
     .updated { margin: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-    .card { padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
-    .cutoff { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 750; line-height: 1.2; }
-    .signal { flex: 0 0 11px; width: 11px; height: 11px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.65); animation: signal-pulse 1.8s infinite; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+    .card { padding: clamp(18px, 3vw, 26px); border: 1px solid var(--line); border-radius: 20px; background: var(--panel); box-shadow: 0 1px 0 rgba(255,255,255,.03); }
+    .cutoff { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; color: var(--accent); font-size: clamp(1.35rem, 4vw, 2.05rem); font-weight: 800; line-height: 1.18; letter-spacing: -.035em; }
+    .signal { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 0 rgba(74,222,128,.65); animation: signal-pulse 1.8s infinite; }
     @keyframes signal-pulse { 70% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
     @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
-    .note { margin-bottom: 0; font-size: .92rem; }
-    .verse { margin: 18px 0 34px; text-align: center; }
-    .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
+    .note { margin: 8px 0 0; font-size: .92rem; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
+    .section-heading h2 { font-size: 1.45rem; }
+    .verse { margin: 0 0 18px; text-align: center; background: var(--verse); }
+    .verse .arabic { margin: 0 0 6px; color: var(--text); font: 2rem/1.75 Amiri, serif; }
     .verse .translation { margin: 0 0 4px; }
     .verse .citation { margin: 0; font-size: .85rem; }
     .category-title { margin: 0 0 10px; }
     form { display: grid; gap: 12px; margin-top: 16px; }
     label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
-    input, select, button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #100f22; color: #f3f1ff; font: inherit; }
-    button { border: 0; background: var(--accent); color: #100f22; cursor: pointer; font-weight: 700; }
+    input, select, button { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--text); font: inherit; }
+    input:focus, select:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 28%, transparent); outline-offset: 1px; border-color: var(--accent); }
+    button { border: 0; background: var(--accent); color: #100f22; cursor: pointer; font-weight: 800; }
     button:disabled { cursor: wait; opacity: .65; }
-    details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-    summary { color: var(--muted); cursor: pointer; }
     .date-fields { display: grid; gap: 12px; padding-top: 12px; }
     .date-entry { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
     .date-entry .date-display { box-sizing: border-box; }
-    .date-entry .calendar-button { box-sizing: border-box; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); background: #100f22; color: #f3f1ff; font-size: 1.25rem; }
-    .date-entry .calendar-button:focus-visible { outline: 2px solid #f3f1ff; outline-offset: 2px; }
+    .date-entry .calendar-button { box-sizing: border-box; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); background: var(--panel-soft); color: var(--text); font-size: 1.25rem; }
+    .date-entry .calendar-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .date-entry .calendar-picker { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
-    .date-entry:focus-within { outline: 2px solid #f3f1ff; outline-offset: 2px; border-radius: 10px; }
+    .date-entry:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
     [hidden] { display: none !important; }
     .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .toggle-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .toggle { flex: 0 0 46px; height: 26px; padding: 3px; border-radius: 999px; background: #393451; transition: background .2s; }
-    .toggle::after { display: block; width: 20px; height: 20px; border-radius: 50%; background: #f3f1ff; content: ""; transition: transform .2s; }
-    .toggle-row input:checked + .toggle { background: #34d399; }
+    .toggle { flex: 0 0 46px; height: 26px; padding: 3px; border-radius: 999px; background: var(--line); transition: background .2s; }
+    .toggle::after { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--text); content: ""; transition: transform .2s; }
+    .toggle-row input:checked + .toggle { background: var(--success); }
     .toggle-row input:checked + .toggle::after { transform: translateX(20px); }
-    .toggle-row input:focus-visible + .toggle { outline: 2px solid #f3f1ff; outline-offset: 3px; }
+    .toggle-row input:focus-visible + .toggle { outline: 2px solid var(--accent); outline-offset: 3px; }
     .wall { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
+    .wall-name { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--success-soft); color: var(--success); font-weight: 700; }
     .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
-    .forecast-row { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #100f22; }
-    footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
+    .forecast-row { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+    .forecast-row strong { color: var(--text); }
+    footer { padding: 30px 4px 10px; color: var(--muted); font-size: .85rem; }
+
+    .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
+    .forecast-form-grid button { width: auto; min-width: 180px; }
+    .status-strip { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--muted); }
+    .status-strip::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+
+    @media (max-width: 720px) {
+      main { padding: 10px 12px 36px; }
+      .topbar { top: 8px; }
+      .nav-links { display: none; }
+      .brand span:last-child { display: none; }
+      h1 { font-size: clamp(2.35rem, 14vw, 3.5rem); }
+      .forecast-form-grid { grid-template-columns: 1fr; }
+      .forecast-form-grid button { width: 100%; }
+      .section-heading { align-items: start; }
+      .card { border-radius: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
   <main>
+    <nav class="topbar" aria-label="Primary navigation">
+      <a class="brand" href="#top" aria-label="CSP and VFS Tracker home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>CSP &amp; VFS Tracker</span>
+      </a>
+      <div class="nav-links">
+        <a href="#updates">Updates</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#contribute">Submit update</a>
+      </div>
+      <button id="themeToggle" class="theme-button" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch theme">☀️</button>
+    </nav>
+
+    <div id="top"></div>
     <section class="card verse" aria-label="Surah Ad-Duha verse 5">
       <p class="arabic" dir="rtl" lang="ar">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
       <p class="translation" lang="bn">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
@@ -92,7 +190,7 @@
       <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Names and individual application dates stay private.</p>
     </header>
 
-    <section class="grid" aria-label="Latest PR and payment-link cutoffs">
+    <section class="grid" id="updates" aria-label="Latest PR and payment-link cutoffs">
       <article class="card" data-category="bachelor">
         <h2 class="category-title">Bachelor</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
@@ -104,7 +202,7 @@
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
       </article>
     </section>
-    <p id="dataStatus" class="note" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
+    <p id="dataStatus" class="status-strip" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
 
     <section class="card" style="margin-top:16px" aria-labelledby="vfsTitle">
       <h2 id="vfsTitle">VFS appointment slot updates</h2>
@@ -122,10 +220,12 @@
       <p class="note">These are reported payment cutoffs linked to receiving a VFS slot, not currently available slots or appointment dates.</p>
     </section>
 
-    <section class="card" style="margin-top:16px">
-      <h2>When is my turn?</h2>
+    <section class="card" style="margin-top:16px" id="forecast">
+      <div class="section-heading">
+        <h2>When is my turn?</h2>
+      </div>
       <p class="note">Estimates use anonymized applicant-reported dates. Predicted dates move to the next working day, excluding Friday, Saturday, Sunday and listed public/embassy holidays. Ranges are estimates, not guarantees.</p>
-      <form id="forecastForm">
+      <form id="forecastForm" class="forecast-form-grid">
         <label>Category
           <select name="category" required>
             <option value="bachelor">Bachelor</option>
@@ -244,6 +344,22 @@
   <script>
     const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
     const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
+
+    const themeToggle = document.getElementById("themeToggle");
+    function syncThemeControl() {
+      const isLight = document.documentElement.dataset.theme === "light";
+      themeToggle.textContent = isLight ? "🌙" : "☀️";
+      themeToggle.setAttribute("aria-label", isLight ? "Switch to dark mode" : "Switch to light mode");
+      themeToggle.setAttribute("aria-pressed", String(isLight));
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", isLight ? "#f4f6fb" : "#090817");
+    }
+    themeToggle.addEventListener("click", () => {
+      const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = nextTheme;
+      localStorage.setItem("csp-tracker-theme", nextTheme);
+      syncThemeControl();
+    });
+    syncThemeControl();
 
     const updateForm = document.getElementById("updateForm");
     const submitUpdate = document.getElementById("submitUpdate");

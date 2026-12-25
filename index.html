@@ -150,20 +150,21 @@ footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center
   <!-- 1. Current live updates -->
   <section id="current-updates">
     <h2>Current live updates</h2>
-    <p class="lead">Latest cutoffs reported by applicants. Anything after these times has not been confirmed yet.</p>
+    <p class="lead">Latest applicant-reported cutoffs and November 2026 queue figures, updated 25 Dec. These are community reports, not official guarantees.</p>
     <div class="cutoffs">
       <article class="glass cutoff">
-        <div class="tag"><span class="pulse"></span>PR mail · VFS payment link</div>
-        <h3>Submission mail and payment link</h3>
-        <div class="big">Bachelor: up to Nov 25, 2:07 AM</div>
-        <div class="big" style="font-size:20px">Master's: up to Nov 24, 11:57 PM</div>
-        <p>Applicants who submitted up to these times have received their PR mail or VFS payment link (25 Dec group update).</p>
+        <div class="tag"><span class="pulse"></span>PR mail</div>
+        <h3>Latest PR mail cutoffs</h3>
+        <div class="big">Bachelor: CSP submitted through Nov 24, 11:07 PM</div>
+        <div class="big" style="font-size:20px">Master's: CSP submitted through Nov 24, 11:57 PM</div>
+        <p>About 50 bachelor and 116 master's November applicants still have PR mail pending.</p>
       </article>
       <article class="glass cutoff">
-        <div class="tag"><span class="pulse"></span>VFS slot booking</div>
-        <h3>Slot booking</h3>
-        <div class="big">Up to Nov 24, 5:00 PM</div>
-        <p>Applicants who paid up to Nov 24, 5:00 PM could book a VFS slot.</p>
+        <div class="tag"><span class="pulse"></span>Correction mail</div>
+        <h3>Latest correction mail cutoffs</h3>
+        <div class="big">Bachelor: PR submitted through Nov 24, 4:52 PM</div>
+        <div class="big" style="font-size:20px">Master's: PR submitted through Nov 24, 4:53 PM</div>
+        <p>About 39 bachelor and 112 master's applicants still have corrections pending.</p>
       </article>
     </div>
     <div class="glass card" style="margin-top:14px">
@@ -172,15 +173,15 @@ footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center
       <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
         <div class="estrow"><div>Bachelor · PR mail pending<small>Corrections pending: 39</small></div><b>50</b></div>
         <div class="estrow"><div>Master's · PR mail pending<small>Corrections pending: 112</small></div><b>116</b></div>
-        <div class="estrow"><div>Bachelor · slots booked<small>14–24 Dec · appointments 3–6 Jan</small></div><b>25</b></div>
-        <div class="estrow"><div>Master's · slots booked<small>15–24 Dec · appointments 3–5 Jan</small></div><b>40</b></div>
+        <div class="estrow"><div>Bachelor · slots booked<small>14–24 Dec 2026 · appointments 3–6 Jan 2027</small></div><b>25</b></div>
+        <div class="estrow"><div>Master's · slots booked<small>15–24 Dec 2026 · appointments 3–5 Jan 2027</small></div><b>40</b></div>
       </div>
-      <h4 style="margin:16px 0 6px">Waiting period (submission to PR mail)</h4>
+      <h4 style="margin:16px 0 6px">Waiting period (CSP submission to PR mail or VFS slot email)</h4>
       <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
-        <div class="estrow"><div>Bachelor<small>15 Nov → 14–15 Dec</small></div><b>29–30 days</b></div>
-        <div class="estrow"><div>Master's<small>15 Nov → 15–23 Dec</small></div><b>30–36 days</b></div>
+        <div class="estrow"><div>Bachelor<small>Min: 15 Nov → 14 Dec · Max: 15 Nov → 15 Dec</small></div><b>29–30 days</b></div>
+        <div class="estrow"><div>Master's<small>Min: 15 Nov → 15 Dec · Max: 17 Nov → 23 Dec</small></div><b>30–36 days</b></div>
       </div>
-      <p class="note">The waiting period is measured from submission to PR mail or slot email, not to the slot booking date, so it varies per applicant.</p>
+      <p class="note">Based on reported November applicants. Waiting is measured from CSP submission to PR email or VFS slot-booking email receipt—not to the appointment date. Individual times vary.</p>
     </div>
     <div class="glass card" style="margin-top:14px">
       <h3 style="margin:0 0 4px;font-family:Fraunces,Georgia,serif">Correction types reported</h3>
@@ -198,7 +199,7 @@ footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center
   <!-- 2. Prediction / timeline estimator -->
   <section id="prediction">
     <h2>When is my turn?</h2>
-    <p class="lead">Enter your CSP or PR submission date and category. The estimate uses the queue progress above and a working-day model (Sunday to Thursday are working days).</p>
+    <p class="lead">Enter your CSP submission date and category. The estimate uses the latest reported PR-mail cutoff and a working-day model (Sunday to Thursday are working days).</p>
     <div class="pgrid">
       <div class="glass card">
         <form id="estForm" autocomplete="off">
@@ -325,10 +326,9 @@ const VIEW_LIVE_TOTALS = "live_totals";
 /* ========= MODEL ========= */
 /* Bachelor and Master's run as separate, parallel queues. Each has its own latest cutoff and the date it was reported. */
 const QUEUES = {
-  bachelor: { prCutoff: "2026-11-25", reportedOn: "2026-12-25", rate: 3 },   // PR mail up to 25 Nov (2:07 AM), reported 25 Dec
+  bachelor: { prCutoff: "2026-11-24", reportedOn: "2026-12-25", rate: 3 },   // PR mail up to 24 Nov (11:07 PM), reported 25 Dec
   masters:  { prCutoff: "2026-11-24", reportedOn: "2026-12-25", rate: 3 }    // PR mail up to 24 Nov (11:57 PM), reported 25 Dec
 };
-const CUTOFF_SLOT_DATE = "2026-11-24";    // Bachelor: payers up to here (before 5 pm) could book a VFS slot
 const QUEUE_NOTE_OTHER = "Other uses Bachelor timing as the closest reference.";
 const HOLIDAYS = new Set(["2026-12-24","2026-12-25","2026-12-26","2026-12-31","2027-01-01","2027-01-02","2027-03-08","2027-03-09","2027-03-10","2027-03-26","2027-03-29"]);
 
@@ -403,13 +403,13 @@ function renderEstimate(){
   const cat = $("estCat").value;
   const sub = $("estDate").value;
   if (!sub){ $("estOut").innerHTML = '<p class="note">Enter a submission date to see your estimate.</p>'; return; }
+  const q = (QUEUE_STATE && QUEUE_STATE[cat]) || QUEUES[cat] || QUEUES.bachelor;
   const e = estimate(cat, sub);
   if (e.already){
     $("estOut").innerHTML = `
-      <div class="estrow"><div><b>Already in the cutoff window</b><small>Submitted on or before the ${cat === "masters" ? "Nov 24" : "Nov 25"} ${cat === "masters" ? "Master's" : "Bachelor"} cutoff. Check your email (including spam) and your CSP account for a PR mail or VFS payment link now.</small></div></div>`;
+      <div class="estrow"><div><b>On or before the latest reported cutoff</b><small>The latest PR-mail cutoff date is ${fmt(pd(q.prCutoff))}. Some applicants are still pending, so check your email (including spam) and CSP account.</small></div></div>`;
     return;
   }
-  const q = (QUEUE_STATE && QUEUE_STATE[cat]) || QUEUES[cat] || QUEUES.bachelor;
   const info = PACE_INFO[cat];
   const paceTxt = info && info.readings >= 2
     ? `Pace ${q.rate.toFixed(1)} working days per day, based on ${info.readings} recent log readings.`
@@ -633,8 +633,10 @@ async function loadPace(){
       const rs = rows.filter(r => r.category === cat);
       if (rs.length){
         const last = rs[rs.length - 1];
-        state[cat].prCutoff = last.pr_through;
-        state[cat].reportedOn = last.log_date;
+        if (last.log_date > state[cat].reportedOn){
+          state[cat].prCutoff = last.pr_through;
+          state[cat].reportedOn = last.log_date;
+        }
       }
       const pts = [];
       for (let i = 1; i < rs.length; i++){

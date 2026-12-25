@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dhaka CSP & VFS Tracker</title>
+<meta name="description" content="Community tracker for the German Student Visa CSP and VFS queue at the German Embassy in Dhaka: live cutoffs, a timeline estimator and community updates.">
+<meta name="theme-color" content="#0b0a1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<style>
+:root{
+  --bg:#0b0a1f; --bg2:#14113a; --glass:rgba(255,255,255,.07); --glass-b:rgba(255,255,255,.14);
+  --ink:#f3f1ff; --muted:#a9a5d1; --accent:#8b7cff; --teal:#2dd4bf; --amber:#fbbf24; --rose:#fb7185; --green:#34d399;
+  --shadow:0 18px 50px rgba(0,0,0,.35); --radius:20px;
+}
+[data-theme="light"]{
+  --bg:#f5f4ff; --bg2:#e9e6ff; --glass:rgba(255,255,255,.7); --glass-b:rgba(79,70,229,.18);
+  --ink:#1b1640; --muted:#5b6584; --accent:#4f46e5; --teal:#0d9488; --amber:#b45309; --rose:#be123c; --green:#047857;
+  --shadow:0 18px 40px rgba(79,70,229,.15);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:Poppins,system-ui,Arial,sans-serif;color:var(--ink);line-height:1.55;
+  background:radial-gradient(1200px 600px at 10% -10%,var(--bg2),transparent),radial-gradient(900px 500px at 100% 0%,rgba(139,124,255,.25),transparent),var(--bg);
+  background-attachment:fixed;min-height:100vh;padding-bottom:76px}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:50;margin:12px auto 0;max-width:1080px;padding:10px 16px;display:flex;align-items:center;gap:14px;border-radius:999px}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:17px;white-space:nowrap}
+.links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.links a{text-decoration:none;font-size:13.5px;padding:7px 11px;border-radius:999px;color:var(--muted)}
+.links a:hover{color:var(--ink);background:var(--glass-b)}
+.btn{font:inherit;font-size:13px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#6d5efc,#2dd4bf);border:0;color:#fff;font-weight:600}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.bottom{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;display:none;justify-content:space-around;padding:8px;border-radius:20px}
+.bottom a{text-decoration:none;font-size:11.5px;color:var(--muted);text-align:center;padding:6px 4px;border-radius:12px;flex:1}
+.bottom a span{display:block;font-size:17px}
+@media (max-width:760px){
+  .links{display:none} nav.top .btn.hide-m{display:none}
+  .bottom{display:flex}
+}
+
+/* hero */
+.hero{padding:44px 0 26px}
+.kicker{letter-spacing:.2em;text-transform:uppercase;font-size:11.5px;color:var(--teal)}
+h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1.05;margin:10px 0 10px}
+.sub{color:var(--muted);max-width:640px;margin:0}
+.hero-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.domain{font-size:13px;color:var(--muted)}
+
+section{padding:34px 0 8px;scroll-margin-top:84px}
+h2{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(24px,4vw,32px);margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 18px;font-size:14.5px}
+.card{padding:20px}
+
+/* live updates */
+.cutoffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.cutoff{padding:20px;position:relative;overflow:hidden}
+.cutoff::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(var(--accent),var(--teal))}
+.tag{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.cutoff h3{margin:6px 0 4px;font-size:18px}
+.big{font-family:Fraunces,Georgia,serif;font-size:30px;font-weight:800;margin:4px 0}
+.cutoff p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:pulse 1.8s infinite;margin-right:6px;vertical-align:middle}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+/* prediction */
+.pgrid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+@media (max-width:820px){.pgrid{grid-template-columns:1fr}}
+form label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:11px 12px;border-radius:12px;border:1px solid var(--glass-b);background:rgba(127,119,255,.08);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+select option{color:#111}
+.est{display:grid;gap:10px;margin-top:14px}
+.estrow{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(127,119,255,.1);border:1px solid var(--glass-b);font-size:14px}
+.estrow b{font-family:Fraunces,Georgia,serif;font-size:17px}
+.estrow small{display:block;color:var(--muted);font-size:12px}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.chartbox{position:relative;height:280px}
+
+/* contribute */
+.callout{padding:18px 20px;margin-bottom:16px;border-left:4px solid var(--amber)}
+.callout p{margin:0;font-size:15px}
+.checks{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin:12px 0}
+.checks input{width:auto;margin-top:4px}
+.hp{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.err{color:var(--rose);font-size:13px;min-height:18px;margin:8px 0 0}
+.ok{padding:16px 18px;border-radius:16px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);margin-top:14px;display:none}
+.cond{display:none;margin-top:6px;padding:12px;border-radius:14px;background:rgba(127,119,255,.08)}
+.cond.show{display:block}
+
+/* contributors */
+.wall{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.name{padding:8px 14px;border-radius:999px;background:linear-gradient(135deg,rgba(109,94,252,.25),rgba(45,212,191,.2));border:1px solid var(--glass-b);font-size:14px}
+.anon{margin-top:16px;font-size:14px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px}
+
+
+footer{padding:40px 0 20px;color:var(--muted);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+
+<nav class="top glass" aria-label="Main">
+  <span class="brand">CSP &amp; VFS Tracker</span>
+  <div class="links">
+    <a href="#current-updates">Live updates</a>
+    <a href="#prediction">My timeline</a>
+    <a href="#pattern">Pattern</a>
+    <a href="#contribute">Contribute</a>
+    <a href="#contributors">Wall</a>
+  </div>
+  <button class="btn" id="themeBtn" type="button" aria-label="Toggle dark and light mode">Light mode</button>
+  <button class="btn primary" id="shareBtn" type="button">Share tracker link</button>
+</nav>
+
+<nav class="bottom glass" aria-label="Sections">
+  <a href="#current-updates"><span>📣</span>Updates</a>
+  <a href="#prediction"><span>🧭</span>Timeline</a>
+  <a href="#contribute"><span>🤝</span>Contribute</a>
+  <a href="#contributors"><span>🌟</span>Wall</a>
+</nav>
+
+<main class="wrap">
+
+  <header class="hero">
+    <div class="glass card" style="text-align:center;margin:0 0 18px;padding:14px 18px">
+      <p dir="rtl" lang="ar" style="font-family:Amiri,'Traditional Arabic',serif;font-size:22px;line-height:1.9;margin:16px 0 6px">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
+      <p style="margin:0 0 6px;font-size:15px">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
+      <p style="margin:0;color:var(--muted);font-size:14px">(Surah Ad-Duha 93:5)</p>
+    </div>
+    <div class="kicker">German Student Visa · Dhaka</div>
+    <h1>Dhaka CSP &amp; VFS Tracker</h1>
+    <p class="sub">Live milestone cutoffs, a timeline estimator and community updates for the late 2026 / early 2027 intake.</p>
+    <div class="hero-row">
+      <button class="btn primary" id="shareBtn2" type="button">Copy tracker link</button>
+      <span class="domain">csp-tracker.live</span>
+      <span id="copied" class="domain" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <!-- 1. Current live updates -->
+  <section id="current-updates">
+    <h2>Current live updates</h2>
+    <p class="lead">Latest cutoffs reported by applicants. Anything after these times has not been confirmed yet.</p>
+    <div class="cutoffs">
+      <article class="glass cutoff">
+        <div class="tag"><span class="pulse"></span>PR mail · VFS payment link</div>
+        <h3>Submission mail and payment link</h3>
+        <div class="big">Bachelor: up to Nov 25, 2:07 AM</div>
+        <div class="big" style="font-size:20px">Master's: up to Nov 24, 11:57 PM</div>
+        <p>Applicants who submitted up to these times have received their PR mail or VFS payment link (25 Dec group update).</p>
+      </article>
+      <article class="glass cutoff">
+        <div class="tag"><span class="pulse"></span>VFS slot booking</div>
+        <h3>Slot booking</h3>
+        <div class="big">Up to Nov 24, 5:00 PM</div>
+        <p>Applicants who paid up to Nov 24, 5:00 PM could book a VFS slot.</p>
+      </article>
+    </div>
+    <div class="glass card" style="margin-top:14px">
+      <h3 style="margin:0 0 4px;font-family:Fraunces,Georgia,serif">Latest group update · 25 Dec 2026</h3>
+      <p class="note" style="margin:0 0 12px">Pending counts and slot bookings as posted for November submitters. December submitters are not included in this update.</p>
+      <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+        <div class="estrow"><div>Bachelor · PR mail pending<small>Corrections pending: 39</small></div><b>50</b></div>
+        <div class="estrow"><div>Master's · PR mail pending<small>Corrections pending: 112</small></div><b>116</b></div>
+        <div class="estrow"><div>Bachelor · slots booked<small>14–24 Dec · appointments 3–6 Jan</small></div><b>25</b></div>
+        <div class="estrow"><div>Master's · slots booked<small>15–24 Dec · appointments 3–5 Jan</small></div><b>40</b></div>
+      </div>
+      <h4 style="margin:16px 0 6px">Waiting period (submission to PR mail)</h4>
+      <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+        <div class="estrow"><div>Bachelor<small>15 Nov → 14–15 Dec</small></div><b>29–30 days</b></div>
+        <div class="estrow"><div>Master's<small>15 Nov → 15–23 Dec</small></div><b>30–36 days</b></div>
+      </div>
+      <p class="note">The waiting period is measured from submission to PR mail or slot email, not to the slot booking date, so it varies per applicant.</p>
+    </div>
+    <div class="glass card" style="margin-top:14px">
+      <h3 style="margin:0 0 4px;font-family:Fraunces,Georgia,serif">Correction types reported</h3>
+      <p class="note" style="margin:0 0 10px">Approved community reports only. Each type is counted separately, so one submission can appear more than once.</p>
+      <div id="corrOut"><p class="note">Loading…</p></div>
+    </div>
+    <div class="glass card" style="margin-top:14px">
+      <h3 style="margin:0 0 4px;font-family:Fraunces,Georgia,serif">Visa outcomes</h3>
+      <p class="note" style="margin:0 0 10px">Days from VFS interview to visa received, from approved reports. No names or individual dates are shown.</p>
+      <div id="visaOut"><p class="note">Loading…</p></div>
+    </div>
+    <p class="note">Bachelor and Master's run in parallel. Each cutoff above is for its own queue, from the 25 Dec group update.</p>
+  </section>
+
+  <!-- 2. Prediction / timeline estimator -->
+  <section id="prediction">
+    <h2>When is my turn?</h2>
+    <p class="lead">Enter your CSP or PR submission date and category. The estimate uses the queue progress above and a working-day model (Sunday to Thursday are working days).</p>
+    <div class="pgrid">
+      <div class="glass card">
+        <form id="estForm" autocomplete="off">
+          <label for="estCat">Category</label>
+          <select id="estCat" required>
+            <option value="bachelor">Bachelor</option>
+            <option value="masters">Master's</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="estDate">CSP / PR submission date</label>
+          <input id="estDate" type="date" required value="2026-12-04">
+          <p class="note">Your estimate updates as you change these fields.</p>
+        </form>
+        <div class="est" id="estOut" aria-live="polite"></div>
+      </div>
+      <div class="glass card">
+        <h3 style="margin:0 0 6px;font-family:Fraunces,Georgia,serif">Live queue totals</h3>
+        <p class="note" id="liveNote">Loading live totals…</p>
+        <div class="chartbox"><canvas id="chart" aria-label="Queue progress chart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Queue pattern from the daily log -->
+  <section id="pattern">
+    <h2>Queue pattern</h2>
+    <p class="lead">Calculated from the daily log: how many working days each day of submissions has taken to clear. It sharpens as more updates are added.</p>
+    <div class="glass card" id="patternOut"><p class="note">Loading pattern…</p></div>
+  </section>
+
+  <!-- 3. Community contribution form -->
+  <section id="contribute">
+    <h2>Help us keep this updated</h2>
+    <div class="glass callout">
+      <p>Please help us to get updates for our website! If you wish, we will keep your name anonymous—or if you want, we will put your name and appreciate you.</p>
+    </div>
+    <form id="contribForm" class="glass card" novalidate>
+      <div class="pgrid" style="gap:12px">
+        <div>
+          <label for="cName">Your name (optional, leave blank to stay anonymous)</label>
+          <input id="cName" maxlength="60" placeholder="e.g. Rahim">
+          <label class="checks" style="margin-top:10px"><input type="checkbox" id="cShow"> <span>Show my name on the Wall of Appreciation</span></label>
+        </div>
+        <div>
+          <label for="cCat">Category</label>
+          <select id="cCat" required>
+            <option value="">Select…</option>
+            <option value="bachelor">Bachelor</option>
+            <option value="masters">Master's</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="cDate">CSP submission date</label>
+          <input id="cDate" type="date" required>
+        </div>
+      </div>
+      <label for="cStatus">Update status</label>
+      <select id="cStatus" required>
+        <option value="">Select…</option>
+        <option value="PR Received">PR Received</option>
+        <option value="Correction Received">Correction Received</option>
+        <option value="VFS Payment Link">VFS Payment Link</option>
+        <option value="VFS Slot Booked">VFS Slot Booked</option>
+        <option value="VFS Appointment">VFS Appointment (interview)</option>
+        <option value="Visa Received">Visa Received</option>
+      </select>
+      <div class="cond" id="visaBox">
+        <label for="cAppt">VFS interview / appointment date</label>
+        <input id="cAppt" type="date">
+        <div id="visaRecvWrap">
+          <label for="cVisa">Visa received date</label>
+          <input id="cVisa" type="date">
+        </div>
+      </div>
+      <div class="cond" id="condBox">
+        <p class="note" style="margin:0 0 6px">Which corrections did you receive?</p>
+        <label class="checks"><input type="checkbox" name="corr" value="Document missing"> <span>Document missing</span></label>
+        <label class="checks"><input type="checkbox" name="corr" value="Information mismatch"> <span>Information mismatch</span></label>
+        <label class="checks"><input type="checkbox" name="corr" value="Other"> <span>Other</span></label>
+      </div>
+      <!-- Honeypot: hidden from people, bots tend to fill it in -->
+      <div class="hp" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="err" id="cErr" role="alert"></p>
+      <button class="btn primary" id="cSubmit" type="submit" style="margin-top:6px">Send update</button>
+      <div class="ok" id="cOk"></div>
+    </form>
+  </section>
+
+  <!-- 4. Contributor wall -->
+  <section id="contributors">
+    <h2>Wall of appreciation</h2>
+    <p class="lead">Thank you to everyone who shared an update. Only people who chose to be credited appear here.</p>
+    <div class="glass card">
+      <div class="wall" id="wall"><span class="empty">Loading…</span></div>
+      <p class="anon" id="anonCount"></p>
+    </div>
+  </section>
+
+
+  <!-- Special thanks -->
+  <section id="thanks">
+    <h2>Special thanks</h2>
+    <div class="glass card" style="text-align:center">
+      <p style="font-size:16px;margin:0 0 10px">Thank you to <b>SiGBa, Study in Germany from Bangladesh Association</b>, the <b>Bashig group</b>, and every contributor who shared an update, so that others can plan with clearer information.</p>
+    </div>
+  </section>
+
+  <footer>
+    Community estimates from self-reported updates and past processing lags. Not official VFS or German Embassy information. Check official VFS Global and embassy channels before acting.
+  </footer>
+</main>
+
+<script>
+/* ========= CONFIGURATION ========= */
+const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6kno";
+const SITE_URL = "https://csp-tracker.live";
+/* Table and view names expected in Supabase (see the notes below the code). */
+const TABLE_SUBMISSIONS = "submissions";
+const VIEW_LIVE_TOTALS = "live_totals";
+
+/* ========= MODEL ========= */
+/* Bachelor and Master's run as separate, parallel queues. Each has its own latest cutoff and the date it was reported. */
+const QUEUES = {
+  bachelor: { prCutoff: "2026-11-25", reportedOn: "2026-12-25", rate: 3 },   // PR mail up to 25 Nov (2:07 AM), reported 25 Dec
+  masters:  { prCutoff: "2026-11-24", reportedOn: "2026-12-25", rate: 3 }    // PR mail up to 24 Nov (11:57 PM), reported 25 Dec
+};
+const CUTOFF_SLOT_DATE = "2026-11-24";    // Bachelor: payers up to here (before 5 pm) could book a VFS slot
+const QUEUE_NOTE_OTHER = "Other uses Bachelor timing as the closest reference.";
+const HOLIDAYS = new Set(["2026-12-24","2026-12-25","2026-12-26","2026-12-31","2027-01-01","2027-01-02","2027-03-08","2027-03-09","2027-03-10","2027-03-26","2027-03-29"]);
+
+/* ========= HELPERS ========= */
+const $ = id => document.getElementById(id);
+const pd = s => { const [y,m,d] = s.split("-").map(Number); return new Date(Date.UTC(y, m-1, d)); };
+const iso = d => d.toISOString().slice(0,10);
+const fmt = d => d.toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"});
+const isWorking = d => { const w = d.getUTCDay(); return w !== 5 && w !== 6 && !HOLIDAYS.has(iso(d)); };
+function addWorkingDays(from, n){
+  let d = new Date(from), k = 0;
+  while (k < n){ d = new Date(d.getTime() + 864e5); if (isWorking(d)) k++; }
+  return d;
+}
+const dayDiff = (a,b) => Math.round((pd(b) - pd(a)) / 864e5);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|info|xyz|live|me|io|co|bd|top|site|online)\b)/i;
+
+/* ========= SUPABASE ========= */
+const sbHeaders = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
+async function sbGet(path){
+  const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, { headers: sbHeaders });
+  if (!r.ok) throw new Error("Request failed: " + r.status);
+  return r.json();
+}
+async function sbInsert(table, row){
+  const r = await fetch(SUPABASE_URL + "/rest/v1/" + table, {
+    method: "POST",
+    headers: { ...sbHeaders, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(row)
+  });
+  if (!r.ok) throw new Error("Insert failed: " + r.status);
+}
+
+/* ========= THEME, SHARE, NAV ========= */
+function setTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  $("themeBtn").textContent = t === "dark" ? "Light mode" : "Dark mode";
+  try { localStorage.setItem("csp-theme", t); } catch(e){}
+}
+$("themeBtn").addEventListener("click", () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+try { const saved = localStorage.getItem("csp-theme"); if (saved) setTheme(saved); else setTheme("dark"); } catch(e){ setTheme("dark"); }
+
+async function shareLink(){
+  try {
+    await navigator.clipboard.writeText(SITE_URL);
+    $("copied").textContent = "Link copied";
+  } catch(e){
+    $("copied").textContent = SITE_URL;
+  }
+  setTimeout(() => $("copied").textContent = "", 2500);
+}
+$("shareBtn").addEventListener("click", shareLink);
+$("shareBtn2").addEventListener("click", shareLink);
+
+/* ========= 2. TIMELINE ESTIMATOR ========= */
+let QUEUE_STATE = null;   // filled from daily_log when the page loads
+let PACE_INFO = {};       // readings used per category
+function estimate(category, submitted){
+  const q = (QUEUE_STATE && QUEUE_STATE[category]) || QUEUES[category] || QUEUES.bachelor;
+  const k = Math.max(0, dayDiff(q.prCutoff, submitted));
+  if (dayDiff(q.prCutoff, submitted) <= 0){
+    return { already: true };
+  }
+  const start = pd(q.reportedOn);
+  const pr = addWorkingDays(start, Math.max(1, Math.round(q.rate * k)));
+  const slot = addWorkingDays(pr, 5);
+  const slotEnd = addWorkingDays(pr, 12);
+  return { already: false, pr, slot, slotEnd, k };
+}
+function renderEstimate(){
+  const cat = $("estCat").value;
+  const sub = $("estDate").value;
+  if (!sub){ $("estOut").innerHTML = '<p class="note">Enter a submission date to see your estimate.</p>'; return; }
+  const e = estimate(cat, sub);
+  if (e.already){
+    $("estOut").innerHTML = `
+      <div class="estrow"><div><b>Already in the cutoff window</b><small>Submitted on or before the ${cat === "masters" ? "Nov 24" : "Nov 25"} ${cat === "masters" ? "Master's" : "Bachelor"} cutoff. Check your email (including spam) and your CSP account for a PR mail or VFS payment link now.</small></div></div>`;
+    return;
+  }
+  const q = (QUEUE_STATE && QUEUE_STATE[cat]) || QUEUES[cat] || QUEUES.bachelor;
+  const info = PACE_INFO[cat];
+  const paceTxt = info && info.readings >= 2
+    ? `Pace ${q.rate.toFixed(1)} working days per day, based on ${info.readings} recent log readings.`
+    : `Default pace ${q.rate} working days per day. Not enough log readings yet, so confidence is low.`;
+  const catNote = (cat === "other" ? QUEUE_NOTE_OTHER + " " : "") + paceTxt;
+  $("estOut").innerHTML = `
+    <div class="estrow"><div>PR mail / VFS payment link<small>Estimated</small></div><b>${fmt(e.pr)}</b></div>
+    <div class="estrow"><div>VFS slot booking / appointment<small>Estimated window, opens after payment. The slot is your appointment date.</small></div><b>${fmt(e.slot)} – ${fmt(e.slotEnd)}</b></div>
+    <p class="note">${catNote} Estimates from the queue progress above. Not official VFS or embassy dates.</p>`;
+}
+$("estForm").addEventListener("input", renderEstimate);
+$("estForm").addEventListener("submit", e => e.preventDefault());
+
+/* Live totals chart */
+let chart = null;
+async function loadTotals(){
+  try {
+    const rows = await sbGet(VIEW_LIVE_TOTALS + "?select=*");
+    const t = Array.isArray(rows) ? rows[0] : rows;
+    if (!t) throw new Error("empty");
+    window.ANON_HELPERS = t.anon_helpers ?? 0;
+    const labels = ["PR received","Corrections","VFS payment link","Slot booked"];
+    const values = [t.pr_received ?? 0, t.correction_received ?? 0, t.vfs_payment_link ?? 0, t.slot_booked ?? 0];
+    $("liveNote").textContent = "Totals from community updates (approved submissions only).";
+    if (window.Chart){
+      chart = new Chart($("chart"), {
+        type: "bar",
+        data: { labels, datasets: [{ data: values, borderRadius: 10,
+          backgroundColor: ["rgba(139,124,255,.85)","rgba(251,191,36,.85)","rgba(45,212,191,.85)","rgba(52,211,153,.85)"] }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+          scales:{ y:{ beginAtZero:true, ticks:{ precision:0, color:"#a9a5d1" }, grid:{ color:"rgba(127,119,255,.12)" } },
+                   x:{ ticks:{ color:"#a9a5d1" }, grid:{ display:false } } } }
+      });
+    }
+  } catch(err){
+    $("liveNote").textContent = "Live totals are unavailable right now. The cutoffs above and your estimate still work.";
+  }
+}
+
+/* ========= 3. CONTRIBUTION FORM ========= */
+function toggleCorrections(){
+  const st = $("cStatus").value;
+  $("condBox").classList.toggle("show", st === "Correction Received");
+  $("visaBox").classList.toggle("show", st === "VFS Appointment" || st === "Visa Received");
+  $("visaRecvWrap").style.display = st === "Visa Received" ? "block" : "none";
+}
+$("cStatus").addEventListener("change", toggleCorrections);
+$("cShow").addEventListener("change", () => {
+  if ($("cShow").checked && !$("cName").value.trim()){
+    $("cErr").textContent = "Add a name to be credited, or leave the box unticked to stay anonymous.";
+    $("cShow").checked = false;
+  } else $("cErr").textContent = "";
+});
+
+$("contribForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("cErr"); err.textContent = "";
+  $("cOk").style.display = "none";
+
+  // Honeypot: silently pretend success for bots
+  if ($("website").value.trim() !== ""){
+    showThanks("Well wisher", true); return;
+  }
+
+  const name = $("cName").value.trim();
+  const cat = $("cCat").value, date = $("cDate").value, status = $("cStatus").value;
+  const showName = $("cShow").checked && name !== "";
+  const corrections = [...document.querySelectorAll('input[name="corr"]:checked')].map(i => i.value);
+
+  if (!cat || !date || !status){ err.textContent = "Please fill in category, CSP submission date and update status."; return; }
+  if (name && LINK_RE.test(name)){ err.textContent = "Please do not include links or web addresses in your name."; return; }
+  const appt = $("cAppt").value, visa = $("cVisa").value;
+  if (status === "VFS Appointment" && !appt){ err.textContent = "Please add the interview date."; return; }
+  if (status === "Visa Received" && (!appt || !visa)){ err.textContent = "Please add the interview date and the visa received date."; return; }
+  if (appt && visa && visa < appt){ err.textContent = "The visa date cannot be before the interview date."; return; }
+  if (status === "Correction Received" && corrections.length === 0){ err.textContent = "Please tick at least one correction type."; return; }
+  if (date > iso(new Date())){ err.textContent = "The submission date cannot be in the future."; return; }
+
+  const btn = $("cSubmit");
+  btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    await sbInsert(TABLE_SUBMISSIONS, {
+      display_name: name || null,
+      show_name: showName,
+      category: cat,
+      csp_submission_date: date,
+      update_status: status,
+      correction_types: corrections.length ? corrections : null,
+      appointment_date: (status === "VFS Appointment" || status === "Visa Received") ? (appt || null) : null,
+      visa_received_date: status === "Visa Received" ? (visa || null) : null,
+      approved: false
+    });
+    $("contribForm").reset();
+    toggleCorrections();
+    showThanks(name || "Well wisher", !name);
+  } catch(ex){
+    err.textContent = "Could not send your update right now. Please try again in a moment.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Send update";
+  }
+});
+
+function showThanks(name, anon){
+  const ok = $("cOk");
+  ok.textContent = anon ? "Well wisher, thank you!" : `Thank you, ${name}!`;
+  ok.style.display = "block";
+}
+
+/* ========= 4. CONTRIBUTOR WALL ========= */
+async function loadWall(){
+  try {
+    const rows = await sbGet("wall_names?select=display_name");
+    const named = rows.map(r => r.display_name).filter(Boolean);
+    $("wall").innerHTML = named.length
+      ? named.map(n => `<span class="name">${esc(n)}</span>`).join("")
+      : '<span class="empty">Names will appear here once contributors opt in and updates are approved.</span>';
+  } catch(err){
+    $("wall").innerHTML = '<span class="empty">The wall is unavailable right now.</span>';
+  }
+  try {
+    const t = (await sbGet("live_totals?select=anon_helpers"))[0] || {};
+    const anon = t.anon_helpers ?? 0;
+    $("anonCount").textContent = `Plus ${anon} anonymous community helper${anon === 1 ? "" : "s"}. Thank you all.`;
+  } catch(err){
+    $("anonCount").textContent = "";
+  }
+}
+
+
+/* ========= QUEUE PATTERN FROM DAILY LOG ========= */
+function workingBetween(a, b){
+  let n = 0, d = pd(a);
+  const end = pd(b);
+  while (d < end){ d = new Date(d.getTime() + 864e5); if (isWorking(d)) n++; }
+  return n;
+}
+async function loadPattern(){
+  const out = $("patternOut");
+  try {
+    const rows = await sbGet("daily_log?select=log_date,category,pr_through&pr_through=not.is.null&order=log_date.asc");
+    const lines = [];
+    const summary = [];
+    for (const cat of ["bachelor","masters"]){
+      const rs = rows.filter(r => r.category === cat);
+      const pts = [];
+      for (let i = 1; i < rs.length; i++){
+        const advanced = dayDiff(rs[i-1].pr_through, rs[i].pr_through);
+        if (advanced <= 0) continue;
+        const elapsed = workingBetween(rs[i-1].log_date, rs[i].log_date);
+        const rate = elapsed / advanced;
+        pts.push({ date: rs[i].log_date, advanced, elapsed, rate });
+        lines.push(`<tr><td>${esc(cat === "masters" ? "Master's" : "Bachelor")}</td><td>${fmt(pd(rs[i].log_date))}</td><td>${advanced} day${advanced === 1 ? "" : "s"}</td><td>${elapsed}</td><td><b>${rate.toFixed(1)}</b></td></tr>`);
+      }
+      if (pts.length){
+        const avg = pts.reduce((a, p) => a + p.rate, 0) / pts.length;
+        summary.push(`<div class="estrow"><div>${cat === "masters" ? "Master's" : "Bachelor"} average pace<small>${pts.length} reading${pts.length === 1 ? "" : "s"}</small></div><b>${avg.toFixed(1)} working days per day</b></div>`);
+      }
+    }
+    if (!lines.length){
+      out.innerHTML = '<p class="note">Need at least two log entries with different PR cutoffs before a pace can be calculated.</p>';
+      return;
+    }
+    out.innerHTML = `
+      <div class="est" style="margin-top:0">${summary.join("")}</div>
+      <div style="overflow-x:auto;margin-top:14px"><table style="width:100%;border-collapse:collapse;font-size:14px">
+        <thead><tr><th style="text-align:left;padding:6px">Queue</th><th style="text-align:left;padding:6px">Log date</th><th style="text-align:left;padding:6px">Cutoff moved</th><th style="text-align:left;padding:6px">Working days</th><th style="text-align:left;padding:6px">Pace</th></tr></thead>
+        <tbody>${lines.join("")}</tbody></table></div>
+      <p class="note">Pace = working days elapsed ÷ submission days the cutoff moved. Your estimator uses this rate.</p>`;
+  } catch(err){
+    out.innerHTML = '<p class="note">The queue pattern is unavailable right now.</p>';
+  }
+}
+
+/* ========= CORRECTION TYPES ========= */
+async function loadCorrections(){
+  const out = $("corrOut");
+  try {
+    const rows = await sbGet("correction_totals?select=correction_type,total&order=total.desc");
+    if (!rows.length){
+      out.innerHTML = '<p class="note">No correction types reported yet.</p>';
+      return;
+    }
+    const mx = Math.max(...rows.map(r => r.total));
+    out.innerHTML = rows.map(r => `
+      <div class="qrow"><span>${esc(r.correction_type)}</span>
+        <div class="track"><div class="fill" data-w="${r.total / mx * 100}" style="background:linear-gradient(90deg,#FBBF24,#FB7185)"></div></div>
+        <b>${r.total}</b></div>`).join("");
+    requestAnimationFrame(() => out.querySelectorAll(".fill").forEach(el => el.style.width = el.dataset.w + "%"));
+  } catch(err){
+    out.innerHTML = '<p class="note">Correction types are unavailable right now.</p>';
+  }
+}
+
+/* ========= VISA OUTCOMES ========= */
+async function loadVisaOutcomes(){
+  const out = $("visaOut");
+  try {
+    const t = (await sbGet("visa_timing_summary?select=visas,avg_days,min_days,max_days"))[0];
+    if (!t || !t.visas){
+      out.innerHTML = '<p class="note">No visa outcomes reported yet.</p>';
+      return;
+    }
+    out.innerHTML = `
+      <div class="est" style="margin-top:0">
+        <div class="estrow"><div>Visas reported<small>Approved reports</small></div><b>${t.visas}</b></div>
+        <div class="estrow"><div>Average days, interview to visa<small>Range ${t.min_days} to ${t.max_days} days</small></div><b>${Math.round(t.avg_days)} days</b></div>
+      </div>`;
+  } catch(err){
+    out.innerHTML = '<p class="note">Visa outcomes are unavailable right now.</p>';
+  }
+}
+
+/* ========= PACE FROM DAILY LOG ========= */
+async function loadPace(){
+  try {
+    const rows = await sbGet("daily_log?select=log_date,category,pr_through&pr_through=not.is.null&order=log_date.asc");
+    const state = JSON.parse(JSON.stringify(QUEUES));
+    const info = {};
+    for (const cat of ["bachelor","masters"]){
+      const rs = rows.filter(r => r.category === cat);
+      if (rs.length){
+        const last = rs[rs.length - 1];
+        state[cat].prCutoff = last.pr_through;
+        state[cat].reportedOn = last.log_date;
+      }
+      const pts = [];
+      for (let i = 1; i < rs.length; i++){
+        const advanced = dayDiff(rs[i-1].pr_through, rs[i].pr_through);
+        if (advanced <= 0) continue;
+        const rate = workingBetween(rs[i-1].log_date, rs[i].log_date) / advanced;
+        if (rate >= 0.5 && rate <= 6) pts.push(rate);
+      }
+      const recent = pts.slice(-3);
+      if (recent.length >= 2){
+        state[cat].rate = recent.reduce((a, b) => a + b, 0) / recent.length;
+      }
+      info[cat] = { readings: recent.length };
+    }
+    QUEUE_STATE = state;
+    PACE_INFO = info;
+  } catch(err){
+    QUEUE_STATE = null;
+    PACE_INFO = {};
+  }
+  renderEstimate();
+}
+
+/* ========= INIT ========= */
+renderEstimate();
+toggleCorrections();
+loadWall();
+loadPattern();
+loadCorrections();
+loadVisaOutcomes();
+loadPace();
+let chartTries = 0;
+const bootChart = () => { if (window.Chart || chartTries++ > 25) loadTotals(); else setTimeout(bootChart, 200); };
+bootChart();
+</script>
+</body>
+</html>

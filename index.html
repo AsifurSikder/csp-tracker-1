@@ -44,8 +44,6 @@
     @keyframes signal-pulse { 70% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
     @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
     .note { margin-bottom: 0; font-size: .92rem; }
-    .slot-dates { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-    .slot-dates li { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
     .verse { margin: 18px 0 34px; text-align: center; }
     .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
     .verse .translation { margin: 0 0 4px; }
@@ -90,28 +88,30 @@
         <h2 class="category-title">Bachelor</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
-        <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
-        <p class="note"><strong>Reported appointment dates</strong> (not live slot availability):</p>
-        <ul class="slot-dates" aria-label="Bachelor reported VFS appointment dates">
-          <li><time datetime="2027-01-03">3 Jan 2027</time></li>
-          <li><time datetime="2027-01-04">4 Jan 2027</time></li>
-          <li><time datetime="2027-01-05">5 Jan 2027</time></li>
-        </ul>
       </article>
       <article class="card" data-category="masters">
         <h2 class="category-title">Master's</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
-        <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
-        <p class="note"><strong>Reported appointment dates</strong> (not live slot availability):</p>
-        <ul class="slot-dates" aria-label="Master's reported VFS appointment dates">
-          <li><time datetime="2027-01-03">3 Jan 2027</time></li>
-          <li><time datetime="2027-01-04">4 Jan 2027</time></li>
-          <li><time datetime="2027-01-05">5 Jan 2027</time></li>
-        </ul>
       </article>
     </section>
     <p id="dataStatus" class="note" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
+
+    <section class="card" style="margin-top:16px" aria-labelledby="vfsTitle">
+      <h2 id="vfsTitle">VFS appointment slot updates</h2>
+      <p class="note">Latest PR/VFS payment cutoff reported for applicants who received appointment slots:</p>
+      <div class="grid" style="margin-top:12px">
+        <article class="card" data-vfs-category="bachelor">
+          <h2>Bachelor</h2>
+          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-slot-cutoff>24 Nov 2026, 7:35 PM</span></p>
+        </article>
+        <article class="card" data-vfs-category="masters">
+          <h2>Master's</h2>
+          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-slot-cutoff>24 Nov 2026, 7:35 PM</span></p>
+        </article>
+      </div>
+      <p class="note">These are reported payment cutoffs linked to receiving a VFS slot, not currently available slots or appointment dates.</p>
+    </section>
 
     <section class="card" style="margin-top:16px">
       <h2>When is my turn?</h2>
@@ -213,8 +213,9 @@
           const card = document.querySelector(`[data-category="${row.category}"]`);
           if (!card) continue;
           card.querySelector("[data-cutoff]").textContent = formatCutoff(row.pr_payment_cutoff);
-          if (row.slot_booked_payment_cutoff) {
-            card.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
+          const vfsCard = document.querySelector(`[data-vfs-category="${row.category}"]`);
+          if (vfsCard && row.slot_booked_payment_cutoff) {
+            vfsCard.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
           }
         }
         status.textContent = "Names and individual dates remain private; these are group totals only.";

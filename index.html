@@ -39,7 +39,10 @@
     .updated { margin: 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
     .card { padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
-    .cutoff { margin: 18px 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 750; line-height: 1.2; }
+    .cutoff { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 750; line-height: 1.2; }
+    .signal { flex: 0 0 11px; width: 11px; height: 11px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.65); animation: signal-pulse 1.8s infinite; }
+    @keyframes signal-pulse { 70% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+    @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
     .note { margin-bottom: 0; font-size: .92rem; }
     .verse { margin: 18px 0 34px; text-align: center; }
     .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
@@ -70,7 +73,7 @@
     <section class="grid" aria-label="Latest PR and payment-link cutoffs and anonymous totals">
       <article class="card" data-category="bachelor">
         <h2 class="category-title">Bachelor</h2>
-        <p class="cutoff" data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</p>
+        <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
         <div class="stats">
           <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
@@ -81,7 +84,7 @@
       </article>
       <article class="card" data-category="masters">
         <h2 class="category-title">Master's</h2>
-        <p class="cutoff" data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</p>
+        <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
         <div class="stats">
           <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>

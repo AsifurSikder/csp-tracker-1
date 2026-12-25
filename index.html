@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b0a1f">
-  <meta name="description" content="Bashig community-reported CSP and VFS updates for Bachelor and Master's applicants.">
-  <title>Dhaka CSP &amp; VFS Tracker</title>
+  <title>Tracker temporarily unavailable</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
@@ -15,10 +15,6 @@
       font-family: system-ui, sans-serif;
       background: #0b0a1f;
       color: #f3f1ff;
-      --muted: #b7b2cf;
-      --panel: #151329;
-      --line: #393451;
-      --accent: #9c8cff;
     }
 
     * { box-sizing: border-box; }
@@ -26,383 +22,37 @@
     body {
       min-height: 100vh;
       margin: 0;
+      display: grid;
+      place-items: center;
       padding: 24px;
-      background: radial-gradient(ellipse at 50% 0, #282349, transparent 60%), #0b0a1f;
+      background: radial-gradient(ellipse at 50% 20%, #282349, transparent 60%), #0b0a1f;
     }
 
-    main { width: min(100%, 900px); margin: 0 auto; }
-    header { padding: clamp(24px, 6vw, 52px) 0 24px; }
-    .eyebrow { color: #70e1d0; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-    h1 { margin: 8px 0; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.1; }
-    h2 { margin: 0; font-size: 1.2rem; }
-    p { color: var(--muted); line-height: 1.65; }
-    .updated { margin: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-    .card { padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
-    .cutoff { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 750; line-height: 1.2; }
-    .signal { flex: 0 0 11px; width: 11px; height: 11px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.65); animation: signal-pulse 1.8s infinite; }
-    @keyframes signal-pulse { 70% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
-    @media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
-    .note { margin-bottom: 0; font-size: .92rem; }
-    .verse { margin: 18px 0 34px; text-align: center; }
-    .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
-    .verse .translation { margin: 0 0 4px; }
-    .verse .citation { margin: 0; font-size: .85rem; }
-    .category-title { margin: 0 0 10px; }
-    form { display: grid; gap: 12px; margin-top: 16px; }
-    label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
-    input, select, button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #100f22; color: #f3f1ff; font: inherit; }
-    button { border: 0; background: var(--accent); color: #100f22; cursor: pointer; font-weight: 700; }
-    button:disabled { cursor: wait; opacity: .65; }
-    details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-    summary { color: var(--muted); cursor: pointer; }
-    .date-fields { display: grid; gap: 12px; padding-top: 12px; }
-    .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-    .toggle-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .toggle { flex: 0 0 46px; height: 26px; padding: 3px; border-radius: 999px; background: #393451; transition: background .2s; }
-    .toggle::after { display: block; width: 20px; height: 20px; border-radius: 50%; background: #f3f1ff; content: ""; transition: transform .2s; }
-    .toggle-row input:checked + .toggle { background: #34d399; }
-    .toggle-row input:checked + .toggle::after { transform: translateX(20px); }
-    .toggle-row input:focus-visible + .toggle { outline: 2px solid #f3f1ff; outline-offset: 3px; }
-    .wall { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
-    .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
-    .forecast-row { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #100f22; }
-    footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
+    main {
+      width: min(100%, 560px);
+      padding: clamp(28px, 6vw, 52px);
+      border: 1px solid #393451;
+      border-radius: 24px;
+      background: #151329;
+      text-align: center;
+    }
+
+    .arabic { margin: 0 0 10px; font: 2rem/1.9 Amiri, serif; }
+    .translation { margin: 0 0 4px; color: #c3bfd8; line-height: 1.7; }
+    .citation, .message { color: #b7b2cf; line-height: 1.7; }
+    h1 { margin: 28px 0 10px; font-size: clamp(1.7rem, 6vw, 2.4rem); }
+    .message { margin: 0; }
   </style>
 </head>
 <body>
   <main>
-    <section class="card verse" aria-label="Surah Ad-Duha verse 5">
+    <section aria-label="Surah Ad-Duha verse 5">
       <p class="arabic" dir="rtl" lang="ar">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ</p>
       <p class="translation" lang="bn">নিশ্চয়ই তোমার রব তোমাকে এত দেবেন যে তুমি খুশি হয়ে যাবে।</p>
       <p class="citation">(Surah Ad-Duha 93:5)</p>
     </section>
-
-    <header>
-      <div class="eyebrow" id="reportDate">Bashig community update · 25 Dec 2026</div>
-      <h1>Dhaka CSP &amp; VFS Tracker</h1>
-      <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Names and individual application dates stay private.</p>
-    </header>
-
-    <section class="grid" aria-label="Latest PR and payment-link cutoffs">
-      <article class="card" data-category="bachelor">
-        <h2 class="category-title">Bachelor</h2>
-        <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
-        <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
-      </article>
-      <article class="card" data-category="masters">
-        <h2 class="category-title">Master's</h2>
-        <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
-        <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
-      </article>
-    </section>
-    <p id="dataStatus" class="note" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
-
-    <section class="card" style="margin-top:16px" aria-labelledby="vfsTitle">
-      <h2 id="vfsTitle">VFS appointment slot updates</h2>
-      <p class="note">Latest PR/VFS payment cutoff reported for applicants who received appointment slots:</p>
-      <div class="grid" style="margin-top:12px">
-        <article class="card" data-vfs-category="bachelor">
-          <h2>Bachelor</h2>
-          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-slot-cutoff>24 Nov 2026, 7:35 PM</span></p>
-        </article>
-        <article class="card" data-vfs-category="masters">
-          <h2>Master's</h2>
-          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-slot-cutoff>24 Nov 2026, 7:35 PM</span></p>
-        </article>
-      </div>
-      <p class="note">These are reported payment cutoffs linked to receiving a VFS slot, not currently available slots or appointment dates.</p>
-    </section>
-
-    <section class="card" style="margin-top:16px">
-      <h2>When is my turn?</h2>
-      <p class="note">Estimates use anonymized applicant-reported dates. They are ranges, not guarantees; real processing times vary.</p>
-      <form id="forecastForm">
-        <label>Category
-          <select name="category" required>
-            <option value="bachelor">Bachelor</option>
-            <option value="masters">Master's</option>
-          </select>
-        </label>
-        <label>Your CSP submission date
-          <input name="csp_submission_date" type="date" required>
-        </label>
-        <button id="forecastButton" type="submit">Estimate my timeline</button>
-      </form>
-      <div id="forecastResults" class="forecast-results" role="status" aria-live="polite">
-        <p class="note">Loading anonymized reports…</p>
-      </div>
-    </section>
-
-    <section class="card" style="margin-top:16px" id="contribute">
-      <h2>Help keep the tracker updated</h2>
-      <p class="note">Your name and dates are private. Turn on the toggle if you want to request a name on the appreciation wall; names appear only after review.</p>
-      <form id="updateForm">
-        <label>Your name (optional)
-          <input name="applicant_name" maxlength="60" autocomplete="name" placeholder="Leave blank to stay anonymous">
-        </label>
-        <label class="toggle-row">
-          <input name="show_name" type="checkbox">
-          <span class="toggle" aria-hidden="true"></span>
-          <span>Put my name on the Wall of Appreciation (after review)</span>
-        </label>
-        <label>Applicant category
-          <select name="category">
-            <option value="">Select…</option>
-            <option value="bachelor">Bachelor</option>
-            <option value="masters">Master's</option>
-          </select>
-        </label>
-        <label>CSP submission date
-          <input name="csp_submission_date" type="date">
-        </label>
-        <details>
-          <summary>More dates (optional, kept private)</summary>
-          <div class="date-fields">
-            <label>PR/payment received date
-              <input name="pr_received_date" type="date">
-            </label>
-            <label>Correction received date
-              <input name="correction_received_date" type="date">
-            </label>
-            <label>VFS slot booked date
-              <input name="vfs_slot_booked_date" type="date">
-            </label>
-            <label>VFS appointment date
-              <input name="vfs_appointment_date" type="date">
-            </label>
-          </div>
-        </details>
-        <button id="submitUpdate" type="submit">Send private update</button>
-      </form>
-      <p id="formStatus" class="note" role="status" aria-live="polite"></p>
-    </section>
-
-    <section class="card" style="margin-top:16px" aria-labelledby="wallTitle">
-      <h2 id="wallTitle">Wall of Appreciation</h2>
-      <p class="note">Only opt-in names with an approved update are shown.</p>
-      <div class="wall" id="wallNames"><span class="note">Loading…</span></div>
-    </section>
-
-    <footer>Names, CSP submission dates, PR dates, and individual VFS booking/appointment dates are not shown publicly. Only Bashig group data is used on this page.</footer>
+    <h1>Temporarily unavailable</h1>
+    <p class="message">We’re making updates to the tracker. Please check back soon.</p>
   </main>
-  <script>
-    const SUPABASE_URL = "https://vgorqqgctgykaeggkfvo.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
-
-    function formatCutoff(value) {
-      if (!value) return "No report yet";
-      const date = new Date(`${value}Z`);
-      return new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "UTC"
-      }).format(date) + " (Dhaka time)";
-    }
-
-    let forecastStats = [];
-
-    function addDays(dateValue, days) {
-      const date = new Date(`${dateValue}T00:00:00Z`);
-      date.setUTCDate(date.getUTCDate() + Math.round(days));
-      return date;
-    }
-
-    function formatDate(date) {
-      return new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC"
-      }).format(date);
-    }
-
-    function renderForecast(category, submissionDate) {
-      const results = document.getElementById("forecastResults");
-      const data = forecastStats.find(row => row.category === category);
-      if (!data) {
-        results.textContent = "Anonymized forecast data is temporarily unavailable.";
-        return;
-      }
-
-      const milestones = [
-        { label: "PR/payment received", samples: data.pr_samples, low: data.pr_p25_days, median: data.pr_median_days, high: data.pr_p75_days },
-        { label: "VFS slot booked", samples: data.vfs_book_samples, low: data.vfs_book_p25_days, median: data.vfs_book_median_days, high: data.vfs_book_p75_days },
-        { label: "VFS appointment", samples: data.appointment_samples, low: data.appointment_p25_days, median: data.appointment_median_days, high: data.appointment_p75_days }
-      ];
-      results.replaceChildren();
-      for (const milestone of milestones) {
-        const row = document.createElement("div");
-        row.className = "forecast-row";
-        const title = document.createElement("strong");
-        title.textContent = milestone.label;
-        const detail = document.createElement("p");
-        detail.className = "note";
-        if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
-          detail.textContent = "Coming soon — at least 5 private reports with this milestone are needed.";
-        } else {
-          const low = formatDate(addDays(submissionDate, milestone.low));
-          const median = formatDate(addDays(submissionDate, milestone.median));
-          const high = formatDate(addDays(submissionDate, milestone.high));
-          detail.textContent = `Estimated range: ${low} – ${high} (middle estimate: ${median}; based on ${milestone.samples} reports).`;
-        }
-        row.append(title, detail);
-        results.append(row);
-      }
-    }
-
-    async function loadForecastStats() {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        }
-      });
-      if (!response.ok) throw new Error(`Forecast stats request failed (${response.status}).`);
-      forecastStats = await response.json();
-      const fields = new FormData(document.getElementById("forecastForm"));
-      if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
-      else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";
-    }
-
-    async function loadBashigTotals() {
-      const status = document.getElementById("dataStatus");
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_public_totals`, {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`
-          }
-        });
-        if (!response.ok) throw new Error(`Bashig totals request failed (${response.status}).`);
-        const rows = await response.json();
-        const reportDates = rows.map(row => row.report_date).filter(Boolean).sort();
-        if (reportDates.length) {
-          const date = new Date(`${reportDates[reportDates.length - 1]}T00:00:00Z`);
-          document.getElementById("reportDate").textContent = `Bashig community update · ${new Intl.DateTimeFormat("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-            timeZone: "UTC"
-          }).format(date)}`;
-        }
-        for (const row of rows) {
-          const card = document.querySelector(`[data-category="${row.category}"]`);
-          if (!card) continue;
-          card.querySelector("[data-cutoff]").textContent = formatCutoff(row.pr_payment_cutoff);
-          const vfsCard = document.querySelector(`[data-vfs-category="${row.category}"]`);
-          if (vfsCard && row.slot_booked_payment_cutoff) {
-            vfsCard.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
-          }
-        }
-        status.textContent = "Names and individual dates remain private; these are group totals only.";
-      } catch (error) {
-        console.error(error);
-        status.textContent = "Community totals are temporarily unavailable. No individual applicant details are displayed.";
-      }
-    }
-
-    async function loadWallNames() {
-      const wall = document.getElementById("wallNames");
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_public_wall_names`, {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`
-          }
-        });
-        if (!response.ok) throw new Error(`Appreciation wall request failed (${response.status}).`);
-        const rows = await response.json();
-        wall.replaceChildren();
-        if (!rows.length) {
-          wall.textContent = "Names will appear here only after the contributor opts in and an admin approves the update.";
-          return;
-        }
-        for (const row of rows) {
-          const name = document.createElement("span");
-          name.className = "wall-name";
-          name.textContent = row.display_name;
-          wall.append(name);
-        }
-      } catch (error) {
-        console.error(error);
-        wall.textContent = "The appreciation wall is temporarily unavailable.";
-      }
-    }
-
-    document.getElementById("updateForm").addEventListener("submit", async event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const fields = new FormData(form);
-      const name = String(fields.get("applicant_name") || "").trim();
-      const showName = fields.get("show_name") === "on";
-      const status = document.getElementById("formStatus");
-      const button = document.getElementById("submitUpdate");
-      if (!fields.get("category") || !fields.get("csp_submission_date")) {
-        status.textContent = "Select your category and enter your CSP submission date.";
-        return;
-      }
-      if (showName && !name) {
-        status.textContent = "Enter your name if you want to request wall credit.";
-        return;
-      }
-      button.disabled = true;
-      status.textContent = "Sending your update privately…";
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_submit_update`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            p_applicant_name: name || null,
-            p_show_name: showName,
-            p_category: fields.get("category"),
-            p_csp_submission_date: fields.get("csp_submission_date"),
-            p_pr_received_date: fields.get("pr_received_date") || null,
-            p_correction_received_date: fields.get("correction_received_date") || null,
-            p_vfs_slot_booked_date: fields.get("vfs_slot_booked_date") || null,
-            p_vfs_appointment_date: fields.get("vfs_appointment_date") || null
-          })
-        });
-        if (!response.ok) throw new Error(`Update submission failed (${response.status}).`);
-        form.reset();
-        status.textContent = "Thank you. Your update was received privately; any wall name will appear only after approval.";
-        loadBashigTotals();
-        loadWallNames();
-        loadForecastStats().catch(error => console.error(error));
-      } catch (error) {
-        console.error(error);
-        status.textContent = "Could not submit the update. Please try again later.";
-      } finally {
-        button.disabled = false;
-      }
-    });
-
-    document.getElementById("forecastForm").addEventListener("submit", event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      renderForecast(fields.get("category"), fields.get("csp_submission_date"));
-    });
-
-    document.getElementById("forecastForm").addEventListener("input", event => {
-      const form = event.currentTarget;
-      const fields = new FormData(form);
-      if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
-    });
-
-    loadBashigTotals();
-    loadWallNames();
-    loadForecastStats().catch(error => {
-      console.error(error);
-      document.getElementById("forecastResults").textContent = "Anonymized forecast data is temporarily unavailable.";
-    });
-  </script>
 </body>
 </html>

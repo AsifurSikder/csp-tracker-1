@@ -53,6 +53,13 @@
     .stat span { display: block; color: #70e1d0; font-size: 1.7rem; font-weight: 750; }
     .stat h3 { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 500; }
     .category-title { margin: 0 0 10px; }
+    form { display: grid; gap: 12px; margin-top: 16px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
+    input, select, button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #100f22; color: #f3f1ff; font: inherit; }
+    button { border: 0; background: var(--accent); color: #100f22; cursor: pointer; font-weight: 700; }
+    button:disabled { cursor: wait; opacity: .65; }
+    .wall { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
   </style>
 </head>
@@ -75,6 +82,7 @@
         <h2 class="category-title">Bachelor</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
+        <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
         <div class="stats">
           <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
           <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
@@ -86,6 +94,7 @@
         <h2 class="category-title">Master's</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
+        <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
         <div class="stats">
           <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
           <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
@@ -100,6 +109,53 @@
       <h2>When is my turn?</h2>
       <p class="cutoff">Coming soon</p>
       <p class="note">More dated cutoff updates are needed before we can estimate a turn. Individual processing times vary; this community update is not an official guarantee.</p>
+    </section>
+
+    <section class="card" style="margin-top:16px" id="contribute">
+      <h2>Help keep the tracker updated</h2>
+      <p class="note">Your name and individual dates are stored privately and are not shown in public totals. You can choose whether to request your name on the appreciation wall; opted-in names appear only after review.</p>
+      <form id="updateForm">
+        <label>Your name (optional)
+          <input name="applicant_name" maxlength="60" autocomplete="name" placeholder="Leave blank to stay anonymous">
+        </label>
+        <label>Should we put your name on the Wall of Appreciation?
+          <select name="show_name" required>
+            <option value="">Choose yes or no…</option>
+            <option value="yes">Yes, show my name if approved</option>
+            <option value="no">No, keep my name private</option>
+          </select>
+        </label>
+        <label>Applicant category
+          <select name="category" required>
+            <option value="">Select…</option>
+            <option value="bachelor">Bachelor</option>
+            <option value="masters">Master's</option>
+          </select>
+        </label>
+        <label>CSP submission date
+          <input name="csp_submission_date" type="date" required>
+        </label>
+        <label>PR/payment received date (optional)
+          <input name="pr_received_date" type="date">
+        </label>
+        <label>Correction received date (optional)
+          <input name="correction_received_date" type="date">
+        </label>
+        <label>VFS slot booked date (optional)
+          <input name="vfs_slot_booked_date" type="date">
+        </label>
+        <label>VFS appointment date (optional)
+          <input name="vfs_appointment_date" type="date">
+        </label>
+        <button id="submitUpdate" type="submit">Send private update</button>
+      </form>
+      <p id="formStatus" class="note" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" style="margin-top:16px" aria-labelledby="wallTitle">
+      <h2 id="wallTitle">Wall of Appreciation</h2>
+      <p class="note">Only names whose owners opted in and whose updates were approved are shown.</p>
+      <div class="wall" id="wallNames"><span class="note">Loading…</span></div>
     </section>
 
     <footer>Names, CSP submission dates, PR dates, and individual VFS booking/appointment dates are not shown publicly. Only Bashig group data is used on this page.</footer>
@@ -146,6 +202,9 @@
           const card = document.querySelector(`[data-category="${row.category}"]`);
           if (!card) continue;
           card.querySelector("[data-cutoff]").textContent = formatCutoff(row.pr_payment_cutoff);
+          if (row.slot_booked_payment_cutoff) {
+            card.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
+          }
           card.querySelector("[data-total]").textContent = row.applicant_count;
           card.querySelector("[data-pr]").textContent = row.pr_received_count;
           card.querySelector("[data-corrections]").textContent = row.correction_received_count;
@@ -158,7 +217,82 @@
       }
     }
 
+    async function loadWallNames() {
+      const wall = document.getElementById("wallNames");
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_public_wall_names`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        if (!response.ok) throw new Error(`Appreciation wall request failed (${response.status}).`);
+        const rows = await response.json();
+        wall.replaceChildren();
+        if (!rows.length) {
+          wall.textContent = "Names will appear here only after the contributor opts in and an admin approves the update.";
+          return;
+        }
+        for (const row of rows) {
+          const name = document.createElement("span");
+          name.className = "wall-name";
+          name.textContent = row.display_name;
+          wall.append(name);
+        }
+      } catch (error) {
+        console.error(error);
+        wall.textContent = "The appreciation wall is temporarily unavailable.";
+      }
+    }
+
+    document.getElementById("updateForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fields = new FormData(form);
+      const name = String(fields.get("applicant_name") || "").trim();
+      const showName = fields.get("show_name") === "yes";
+      const status = document.getElementById("formStatus");
+      const button = document.getElementById("submitUpdate");
+      if (showName && !name) {
+        status.textContent = "Enter your name if you want to request wall credit.";
+        return;
+      }
+      button.disabled = true;
+      status.textContent = "Sending your update privately…";
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_submit_update`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            p_applicant_name: name || null,
+            p_show_name: showName,
+            p_category: fields.get("category"),
+            p_csp_submission_date: fields.get("csp_submission_date"),
+            p_pr_received_date: fields.get("pr_received_date") || null,
+            p_correction_received_date: fields.get("correction_received_date") || null,
+            p_vfs_slot_booked_date: fields.get("vfs_slot_booked_date") || null,
+            p_vfs_appointment_date: fields.get("vfs_appointment_date") || null
+          })
+        });
+        if (!response.ok) throw new Error(`Update submission failed (${response.status}).`);
+        form.reset();
+        status.textContent = "Thank you. Your update was received privately; any wall name will appear only after approval.";
+        loadBashigTotals();
+        loadWallNames();
+      } catch (error) {
+        console.error(error);
+        status.textContent = "Could not submit the update. Please try again later.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     loadBashigTotals();
+    loadWallNames();
   </script>
 </body>
 </html>

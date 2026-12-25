@@ -367,19 +367,18 @@
     const offDays = new Set();
 
     function addDays(dateValue, days) {
-      const date = new Date(`${dateValue}T00:00:00Z`);
-      date.setUTCDate(date.getUTCDate() + Math.round(days));
-      return nextWorkingDate(date);
-    }
-
-    function nextWorkingDate(date) {
-      const next = new Date(date);
-      while (true) {
-        const iso = next.toISOString().slice(0, 10);
-        const weekend = next.getUTCDay() === 5 || next.getUTCDay() === 6 || next.getUTCDay() === 0;
-        if (!weekend && !offDays.has(iso)) return next;
+      const next = new Date(`${dateValue}T00:00:00Z`);
+      let workingDays = 0;
+      const target = Math.round(days);
+      while (workingDays < target) {
         next.setUTCDate(next.getUTCDate() + 1);
+        const iso = next.toISOString().slice(0, 10);
+        const isFriday = next.getUTCDay() === 5;
+        const isSaturday = next.getUTCDay() === 6;
+        const isSunday = next.getUTCDay() === 0;
+        if (!isFriday && !isSaturday && !isSunday && !offDays.has(iso)) workingDays += 1;
       }
+      return next;
     }
 
     function formatDate(date) {
@@ -526,6 +525,35 @@
       }
     }
 
+    async function loadCommunitySnapshot() {
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_community_snapshot`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        if (!response.ok) return;
+        const rows = await response.json();
+        if (!rows.length) return;
+        const bachelor = rows.find(row => row.category === "bachelor");
+        const masters = rows.find(row => row.category === "masters");
+        const date = new Intl.DateTimeFormat("en-GB", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC"
+        }).format(new Date(`${rows[0].report_date}T00:00:00Z`));
+        const parts = [];
+        if (bachelor) parts.push(`Bachelor: ${bachelor.pr_received_today} PR, ${bachelor.slot_booked_today} slots`);
+        if (masters) parts.push(`Master’s: ${masters.pr_received_today} PR, ${masters.slot_booked_today} slots`);
+        const status = document.getElementById("dataStatus");
+        status.textContent = `${date} report — ${parts.join("; ")}. Names and individual dates remain private.`;
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
     function buildUpdatePayload(fields) {
       const payload = {
         p_applicant_name: String(fields.get("applicant_name") || "").trim() || null,
@@ -589,6 +617,7 @@
         updateStatusFields();
         status.textContent = "Your update was saved privately and will contribute to anonymous estimates. Because you opted in, your name is published on the Wall of Appreciation.";
         loadBashigTotals();
+        loadCommunitySnapshot();
         loadWallNames();
         loadForecastStats().catch(error => {
           console.error(error);
@@ -615,6 +644,7 @@
     });
 
     loadBashigTotals();
+    loadCommunitySnapshot();
     loadWallNames();
     loadForecastStats().catch(error => {
       console.error(error);

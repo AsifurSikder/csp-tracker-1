@@ -48,16 +48,22 @@
     .verse .arabic { margin: 0 0 10px; color: #f3f1ff; font: 2rem/1.9 Amiri, serif; }
     .verse .translation { margin: 0 0 4px; }
     .verse .citation { margin: 0; font-size: .85rem; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
-    .stat { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #100f22; }
-    .stat span { display: block; color: #70e1d0; font-size: 1.7rem; font-weight: 750; }
-    .stat h3 { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 500; }
     .category-title { margin: 0 0 10px; }
     form { display: grid; gap: 12px; margin-top: 16px; }
     label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
     input, select, button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #100f22; color: #f3f1ff; font: inherit; }
     button { border: 0; background: var(--accent); color: #100f22; cursor: pointer; font-weight: 700; }
     button:disabled { cursor: wait; opacity: .65; }
+    details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    summary { color: var(--muted); cursor: pointer; }
+    .date-fields { display: grid; gap: 12px; padding-top: 12px; }
+    .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .toggle-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .toggle { flex: 0 0 46px; height: 26px; padding: 3px; border-radius: 999px; background: #393451; transition: background .2s; }
+    .toggle::after { display: block; width: 20px; height: 20px; border-radius: 50%; background: #f3f1ff; content: ""; transition: transform .2s; }
+    .toggle-row input:checked + .toggle { background: #34d399; }
+    .toggle-row input:checked + .toggle::after { transform: translateX(20px); }
+    .toggle-row input:focus-visible + .toggle { outline: 2px solid #f3f1ff; outline-offset: 3px; }
     .wall { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .wall-name { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: #70e1d0; }
     footer { padding: 26px 0; color: var(--muted); font-size: .85rem; }
@@ -74,33 +80,21 @@
     <header>
       <div class="eyebrow" id="reportDate">Bashig community update · 25 Dec 2026</div>
       <h1>Dhaka CSP &amp; VFS Tracker</h1>
-      <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Individual applicant records are kept private; this page shows aggregate counts only.</p>
+      <p class="updated">Latest reported PR/payment-link cutoff for CSP submissions. Names and individual application dates stay private.</p>
     </header>
 
-    <section class="grid" aria-label="Latest PR and payment-link cutoffs and anonymous totals">
+    <section class="grid" aria-label="Latest PR and payment-link cutoffs">
       <article class="card" data-category="bachelor">
         <h2 class="category-title">Bachelor</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
         <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
-        <div class="stats">
-          <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
-          <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
-          <div class="stat"><span data-corrections>—</span><h3>Corrections received</h3></div>
-          <div class="stat"><span data-slots>—</span><h3>VFS slots booked</h3></div>
-        </div>
       </article>
       <article class="card" data-category="masters">
         <h2 class="category-title">Master's</h2>
         <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-cutoff>24 Nov 2026, 11:33 PM (Dhaka time)</span></p>
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
         <p class="note">VFS slots have been reported by applicants who received PR/payment through <strong data-slot-cutoff>24 Nov 2026, 7:35 PM</strong>.</p>
-        <div class="stats">
-          <div class="stat"><span data-total>—</span><h3>Applicants tracked</h3></div>
-          <div class="stat"><span data-pr>—</span><h3>PR/payment received</h3></div>
-          <div class="stat"><span data-corrections>—</span><h3>Corrections received</h3></div>
-          <div class="stat"><span data-slots>—</span><h3>VFS slots booked</h3></div>
-        </div>
       </article>
     </section>
     <p id="dataStatus" class="note" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
@@ -113,40 +107,43 @@
 
     <section class="card" style="margin-top:16px" id="contribute">
       <h2>Help keep the tracker updated</h2>
-      <p class="note">Your name and individual dates are stored privately and are not shown in public totals. You can choose whether to request your name on the appreciation wall; opted-in names appear only after review.</p>
+      <p class="note">Your name and dates are private. Turn on the toggle if you want to request a name on the appreciation wall; names appear only after review.</p>
       <form id="updateForm">
         <label>Your name (optional)
           <input name="applicant_name" maxlength="60" autocomplete="name" placeholder="Leave blank to stay anonymous">
         </label>
-        <label>Should we put your name on the Wall of Appreciation?
-          <select name="show_name" required>
-            <option value="">Choose yes or no…</option>
-            <option value="yes">Yes, show my name if approved</option>
-            <option value="no">No, keep my name private</option>
-          </select>
+        <label class="toggle-row">
+          <input name="show_name" type="checkbox">
+          <span class="toggle" aria-hidden="true"></span>
+          <span>Put my name on the Wall of Appreciation (after review)</span>
         </label>
         <label>Applicant category
-          <select name="category" required>
+          <select name="category">
             <option value="">Select…</option>
             <option value="bachelor">Bachelor</option>
             <option value="masters">Master's</option>
           </select>
         </label>
         <label>CSP submission date
-          <input name="csp_submission_date" type="date" required>
+          <input name="csp_submission_date" type="date">
         </label>
-        <label>PR/payment received date (optional)
-          <input name="pr_received_date" type="date">
-        </label>
-        <label>Correction received date (optional)
-          <input name="correction_received_date" type="date">
-        </label>
-        <label>VFS slot booked date (optional)
-          <input name="vfs_slot_booked_date" type="date">
-        </label>
-        <label>VFS appointment date (optional)
-          <input name="vfs_appointment_date" type="date">
-        </label>
+        <details>
+          <summary>More dates (optional, kept private)</summary>
+          <div class="date-fields">
+            <label>PR/payment received date
+              <input name="pr_received_date" type="date">
+            </label>
+            <label>Correction received date
+              <input name="correction_received_date" type="date">
+            </label>
+            <label>VFS slot booked date
+              <input name="vfs_slot_booked_date" type="date">
+            </label>
+            <label>VFS appointment date
+              <input name="vfs_appointment_date" type="date">
+            </label>
+          </div>
+        </details>
         <button id="submitUpdate" type="submit">Send private update</button>
       </form>
       <p id="formStatus" class="note" role="status" aria-live="polite"></p>
@@ -154,7 +151,7 @@
 
     <section class="card" style="margin-top:16px" aria-labelledby="wallTitle">
       <h2 id="wallTitle">Wall of Appreciation</h2>
-      <p class="note">Only names whose owners opted in and whose updates were approved are shown.</p>
+      <p class="note">Only opt-in names with an approved update are shown.</p>
       <div class="wall" id="wallNames"><span class="note">Loading…</span></div>
     </section>
 
@@ -205,10 +202,6 @@
           if (row.slot_booked_payment_cutoff) {
             card.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
           }
-          card.querySelector("[data-total]").textContent = row.applicant_count;
-          card.querySelector("[data-pr]").textContent = row.pr_received_count;
-          card.querySelector("[data-corrections]").textContent = row.correction_received_count;
-          card.querySelector("[data-slots]").textContent = row.vfs_slot_booked_count;
         }
         status.textContent = "Names and individual dates remain private; these are group totals only.";
       } catch (error) {
@@ -250,9 +243,13 @@
       const form = event.currentTarget;
       const fields = new FormData(form);
       const name = String(fields.get("applicant_name") || "").trim();
-      const showName = fields.get("show_name") === "yes";
+      const showName = fields.get("show_name") === "on";
       const status = document.getElementById("formStatus");
       const button = document.getElementById("submitUpdate");
+      if (!fields.get("category") || !fields.get("csp_submission_date")) {
+        status.textContent = "Select your category and enter your CSP submission date.";
+        return;
+      }
       if (showName && !name) {
         status.textContent = "Enter your name if you want to request wall credit.";
         return;

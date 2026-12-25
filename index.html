@@ -57,6 +57,11 @@
     details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
     summary { color: var(--muted); cursor: pointer; }
     .date-fields { display: grid; gap: 12px; padding-top: 12px; }
+    .date-entry { position: relative; }
+    .date-entry .date-display { box-sizing: border-box; padding-right: 52px; }
+    .date-entry .calendar-picker { box-sizing: border-box; position: absolute; top: 0; right: 0; width: 44px; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+    .date-entry::after { position: absolute; top: 50%; right: 12px; content: "📅"; transform: translateY(-50%); pointer-events: none; }
+    .date-entry:focus-within { outline: 2px solid #f3f1ff; outline-offset: 2px; border-radius: 10px; }
     [hidden] { display: none !important; }
     .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .toggle-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -158,7 +163,10 @@
           </select>
         </label>
         <label>CSP submission date
-          <input id="cspSubmissionDateDisplay" data-date-target="cspSubmissionDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY" required>
+          <div class="date-entry">
+            <input id="cspSubmissionDateDisplay" class="date-display" data-date-target="cspSubmissionDateIso" data-calendar-target="cspSubmissionDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY" required>
+            <input id="cspSubmissionDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose CSP submission date from calendar">
+          </div>
         </label>
         <input id="cspSubmissionDateIso" name="csp_submission_date" type="hidden">
         <label>Update status
@@ -171,17 +179,26 @@
         </label>
         <div class="date-fields" id="prFields" hidden>
           <label>PR payment link received / PR fees paid date
-            <input id="prReceivedDateDisplay" data-date-target="prReceivedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+            <div class="date-entry">
+              <input id="prReceivedDateDisplay" class="date-display" data-date-target="prReceivedDateIso" data-calendar-target="prReceivedDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+              <input id="prReceivedDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose PR payment date from calendar">
+            </div>
           </label>
           <input id="prReceivedDateIso" name="pr_received_date" type="hidden">
         </div>
         <div class="date-fields" id="correctionFields" hidden>
           <label>Correction received date
-            <input id="correctionReceivedDateDisplay" data-date-target="correctionReceivedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+            <div class="date-entry">
+              <input id="correctionReceivedDateDisplay" class="date-display" data-date-target="correctionReceivedDateIso" data-calendar-target="correctionReceivedDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+              <input id="correctionReceivedDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose correction received date from calendar">
+            </div>
           </label>
           <input id="correctionReceivedDateIso" name="correction_received_date" type="hidden">
           <label>Date VFS fees were submitted
-            <input id="vfsFeeSubmittedDate" data-date-target="vfsFeeSubmittedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+            <div class="date-entry">
+              <input id="vfsFeeSubmittedDate" class="date-display" data-date-target="vfsFeeSubmittedDateIso" data-calendar-target="vfsFeeSubmittedDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+              <input id="vfsFeeSubmittedDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose VFS fee submission date from calendar">
+            </div>
           </label>
           <input id="vfsFeeSubmittedDateIso" type="hidden">
           <label>Time VFS fees were submitted (12-hour)
@@ -191,11 +208,17 @@
         </div>
         <div class="date-fields" id="slotFields" hidden>
           <label>Date you booked the VFS slot
-            <input id="vfsSlotBookedDateDisplay" data-date-target="vfsSlotBookedDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+            <div class="date-entry">
+              <input id="vfsSlotBookedDateDisplay" class="date-display" data-date-target="vfsSlotBookedDateIso" data-calendar-target="vfsSlotBookedDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+              <input id="vfsSlotBookedDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose VFS slot booking date from calendar">
+            </div>
           </label>
           <input id="vfsSlotBookedDateIso" name="vfs_slot_booked_date" type="hidden">
           <label>VFS appointment date
-            <input id="vfsAppointmentDateDisplay" data-date-target="vfsAppointmentDateIso" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+            <div class="date-entry">
+              <input id="vfsAppointmentDateDisplay" class="date-display" data-date-target="vfsAppointmentDateIso" data-calendar-target="vfsAppointmentDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
+              <input id="vfsAppointmentDatePicker" class="calendar-picker" type="date" lang="en-GB" aria-label="Choose VFS appointment date from calendar">
+            </div>
           </label>
           <input id="vfsAppointmentDateIso" name="vfs_appointment_date" type="hidden">
         </div>
@@ -239,15 +262,29 @@
       return `${match[3]}-${match[2]}-${match[1]}`;
     }
 
+    function isoToDisplay(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+    }
+
     function syncDateInput(input) {
       const isoValue = dateToIso(input.value);
       document.getElementById(input.dataset.dateTarget).value = isoValue;
+      document.getElementById(input.dataset.calendarTarget).value = isoValue;
       input.setCustomValidity(input.value.trim() && !isoValue ? "Enter a valid date as DD/MM/YYYY." : "");
     }
 
     document.querySelectorAll("[data-date-target]").forEach(input => {
       input.addEventListener("input", () => syncDateInput(input));
       syncDateInput(input);
+      const picker = document.getElementById(input.dataset.calendarTarget);
+      const updateFromCalendar = () => {
+        input.value = isoToDisplay(picker.value);
+        syncDateInput(input);
+        if (input === vfsFeeDate) updateVfsFeeTimestamp();
+      };
+      picker.addEventListener("input", updateFromCalendar);
+      picker.addEventListener("change", updateFromCalendar);
     });
 
     function updateVfsFeeTimestamp() {
@@ -273,7 +310,7 @@
       for (const [id, visible] of fieldSets) {
         const fieldSet = document.getElementById(id);
         fieldSet.hidden = !visible;
-        fieldSet.querySelectorAll('input:not([type="hidden"])').forEach(input => {
+        fieldSet.querySelectorAll('input:not([type="hidden"]):not(.calendar-picker)').forEach(input => {
           input.required = visible;
           if (!visible) {
             input.value = "";

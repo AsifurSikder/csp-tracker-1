@@ -57,6 +57,7 @@
     details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
     summary { color: var(--muted); cursor: pointer; }
     .date-fields { display: grid; gap: 12px; padding-top: 12px; }
+    [hidden] { display: none !important; }
     .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .toggle-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
     .toggle { flex: 0 0 46px; height: 26px; padding: 3px; border-radius: 999px; background: #393451; transition: background .2s; }
@@ -150,32 +151,44 @@
           <span>Put my name on the Wall of Appreciation (after review)</span>
         </label>
         <label>Applicant category
-          <select name="category">
+          <select name="category" required>
             <option value="">Select…</option>
             <option value="bachelor">Bachelor</option>
             <option value="masters">Master's</option>
           </select>
         </label>
         <label>CSP submission date
-          <input name="csp_submission_date" type="date">
+          <input name="csp_submission_date" type="date" required>
         </label>
-        <details>
-          <summary>More dates (optional, kept private)</summary>
-          <div class="date-fields">
-            <label>PR/payment received date
-              <input name="pr_received_date" type="date">
-            </label>
-            <label>Correction received date
-              <input name="correction_received_date" type="date">
-            </label>
-            <label>VFS slot booked date
-              <input name="vfs_slot_booked_date" type="date">
-            </label>
-            <label>VFS appointment date
-              <input name="vfs_appointment_date" type="date">
-            </label>
-          </div>
-        </details>
+        <label>Update status
+          <select name="update_status" id="updateStatus" required>
+            <option value="">Select…</option>
+            <option value="pr_received">PR payment link received / PR fees paid</option>
+            <option value="correction_received">Correction received</option>
+            <option value="vfs_slot_booked">VFS slot booked</option>
+          </select>
+        </label>
+        <div class="date-fields" id="prFields" hidden>
+          <label>PR payment link received / PR fees paid date
+            <input name="pr_received_date" type="date">
+          </label>
+        </div>
+        <div class="date-fields" id="correctionFields" hidden>
+          <label>Correction received date
+            <input name="correction_received_date" type="date">
+          </label>
+          <label>Date and time VFS fees were submitted
+            <input name="vfs_fee_submitted_at" type="datetime-local">
+          </label>
+        </div>
+        <div class="date-fields" id="slotFields" hidden>
+          <label>Date you booked the VFS slot
+            <input name="vfs_slot_booked_date" type="date">
+          </label>
+          <label>VFS appointment date
+            <input name="vfs_appointment_date" type="date">
+          </label>
+        </div>
         <button id="submitUpdate" type="submit">Send private update</button>
       </form>
       <p id="formStatus" class="note" role="status" aria-live="polite"></p>
@@ -194,10 +207,35 @@
     const SUPABASE_KEY = "sb_publishable_UvzyVtaFxotA048yOmKACA_ECm38P6k";
 
     const updateForm = document.getElementById("updateForm");
-    updateForm.querySelectorAll("input, select, button").forEach(control => {
-      control.disabled = true;
+    const submitUpdate = document.getElementById("submitUpdate");
+    submitUpdate.textContent = "Submissions disabled in preview";
+    submitUpdate.disabled = true;
+
+    function updateStatusFields() {
+      const status = document.getElementById("updateStatus").value;
+      const fieldSets = [
+        ["prFields", status === "pr_received"],
+        ["correctionFields", status === "correction_received"],
+        ["slotFields", status === "vfs_slot_booked"]
+      ];
+      for (const [id, visible] of fieldSets) {
+        const fieldSet = document.getElementById(id);
+        fieldSet.hidden = !visible;
+        fieldSet.querySelectorAll("input").forEach(input => {
+          input.required = visible;
+          if (!visible) input.value = "";
+        });
+      }
+    }
+
+    document.getElementById("updateStatus").addEventListener("change", updateStatusFields);
+    updateStatusFields();
+
+    const showName = updateForm.elements.show_name;
+    const applicantName = updateForm.elements.applicant_name;
+    showName.addEventListener("change", () => {
+      applicantName.required = showName.checked;
     });
-    document.getElementById("submitUpdate").textContent = "Submissions disabled in preview";
 
     function formatCutoff(value) {
       if (!value) return "No report yet";
@@ -342,55 +380,9 @@
       }
     }
 
-    document.getElementById("updateForm").addEventListener("submit", async event => {
+    updateForm.addEventListener("submit", event => {
       event.preventDefault();
-      const form = event.currentTarget;
-      const fields = new FormData(form);
-      const name = String(fields.get("applicant_name") || "").trim();
-      const showName = fields.get("show_name") === "on";
-      const status = document.getElementById("formStatus");
-      const button = document.getElementById("submitUpdate");
-      if (!fields.get("category") || !fields.get("csp_submission_date")) {
-        status.textContent = "Select your category and enter your CSP submission date.";
-        return;
-      }
-      if (showName && !name) {
-        status.textContent = "Enter your name if you want to request wall credit.";
-        return;
-      }
-      button.disabled = true;
-      status.textContent = "Sending your update privately…";
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_submit_update`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            p_applicant_name: name || null,
-            p_show_name: showName,
-            p_category: fields.get("category"),
-            p_csp_submission_date: fields.get("csp_submission_date"),
-            p_pr_received_date: fields.get("pr_received_date") || null,
-            p_correction_received_date: fields.get("correction_received_date") || null,
-            p_vfs_slot_booked_date: fields.get("vfs_slot_booked_date") || null,
-            p_vfs_appointment_date: fields.get("vfs_appointment_date") || null
-          })
-        });
-        if (!response.ok) throw new Error(`Update submission failed (${response.status}).`);
-        form.reset();
-        status.textContent = "Thank you. Your update was received privately; any wall name will appear only after approval.";
-        loadBashigTotals();
-        loadWallNames();
-        loadForecastStats().catch(error => console.error(error));
-      } catch (error) {
-        console.error(error);
-        status.textContent = "Could not submit the update. Please try again later.";
-      } finally {
-        button.disabled = false;
-      }
+      document.getElementById("formStatus").textContent = "Submissions are disabled in this preview.";
     });
 
     document.getElementById("forecastForm").addEventListener("submit", event => {

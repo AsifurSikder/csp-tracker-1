@@ -144,7 +144,7 @@
 
     <section class="card" style="margin-top:16px" id="contribute">
       <h2>Help keep the tracker updated</h2>
-      <p class="note">Submitted dates are saved privately and automatically contribute to anonymous timeline estimates. Your name is private; only opt-in names approved for the appreciation wall are shown.</p>
+      <p class="note">Submitted dates are saved privately and automatically contribute to anonymous timeline estimates. Turn on the toggle to publish your name immediately on the Wall of Appreciation; your application dates stay private.</p>
       <form id="updateForm">
         <label>Your name (optional)
           <input name="applicant_name" maxlength="60" autocomplete="name" placeholder="Leave blank to stay anonymous">
@@ -152,7 +152,7 @@
         <label class="toggle-row">
           <input name="show_name" type="checkbox">
           <span class="toggle" aria-hidden="true"></span>
-          <span>Put my name on the Wall of Appreciation (after review)</span>
+          <span>Publish my name on the Wall of Appreciation automatically</span>
         </label>
         <label>Applicant category
           <select name="category" required>
@@ -235,7 +235,7 @@
 
     <section class="card" style="margin-top:16px" aria-labelledby="wallTitle">
       <h2 id="wallTitle">Wall of Appreciation</h2>
-      <p class="note">Only opt-in names with an approved update are shown.</p>
+      <p class="note">Names are published automatically only when the contributor opts in.</p>
       <div class="wall" id="wallNames"><span class="note">Loading…</span></div>
     </section>
 
@@ -478,7 +478,7 @@
         const rows = await response.json();
         wall.replaceChildren();
         if (!rows.length) {
-          wall.textContent = "Names will appear here only after the contributor opts in and an admin approves the update.";
+          wall.textContent = "Names appear here when contributors opt in to automatic publication.";
           return;
         }
         for (const row of rows) {
@@ -554,7 +554,7 @@
         vfsFeeTime.setCustomValidity("");
         applicantName.required = false;
         updateStatusFields();
-        status.textContent = "Your update was saved privately and will contribute to anonymous estimates. Opt-in wall names appear only after approval.";
+        status.textContent = "Your update was saved privately and will contribute to anonymous estimates. Because you opted in, your name is published on the Wall of Appreciation.";
         loadBashigTotals();
         loadWallNames();
         loadForecastStats().catch(error => {

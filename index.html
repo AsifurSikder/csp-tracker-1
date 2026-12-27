@@ -137,7 +137,12 @@
     .wall-name { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--success-soft); color: var(--success); font-weight: 700; }
     .forecast-results { display: grid; gap: 10px; margin-top: 16px; }
     .forecast-row { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); }
+    .forecast-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .forecast-row strong { color: var(--text); }
+    .source-badge { flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; background: rgba(156,140,255,.14); color: var(--accent); font-size: .73rem; font-weight: 800; }
+    .source-badge.live { background: var(--success-soft); color: var(--success); }
+    .source-badge.group { background: rgba(245,158,11,.14); color: #d97706; }
+    .source-badge.waiting { background: rgba(148,163,184,.16); color: var(--muted); }
     footer { padding: 30px 4px 10px; color: var(--muted); font-size: .85rem; }
 
     .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
@@ -520,34 +525,59 @@
       return count;
     }
 
-    function getPRCutoffTrendNote(category, submissionDate) {
+    function getCutoffTrendNote(category, submissionDate, milestone) {
       const trend = prCutoffTrends.find(row => row.category === category);
-      if (!trend?.latest_pr_cutoff) return "Daily PR cutoffs are not available yet; using the historical estimate.";
-
-      const latestCutoff = formatDate(new Date(`${trend.latest_pr_cutoff}T00:00:00Z`));
-      if (submissionDate <= trend.latest_pr_cutoff) {
-        return `Latest group PR cutoff: ${latestCutoff}. This does not confirm an individual PR email.`;
+      const isPR = milestone === "pr";
+      const latestCutoffValue = isPR ? trend?.latest_pr_cutoff : trend?.latest_slot_csp_cutoff;
+      if (!latestCutoffValue) {
+        return isPR
+          ? "Daily PR cutoffs are not available yet; using the historical estimate."
+          : "No daily VFS booking-date cutoff has been reported yet.";
       }
 
-      const observationCount = Number(trend.snapshot_count);
-      const reportWorkdays = countWorkingDays(trend.first_report_date, trend.latest_report_date);
+      const latestCutoff = formatDate(new Date(`${latestCutoffValue}T00:00:00Z`));
+      const reportCount = Number(isPR ? trend.pr_snapshot_count : trend.slot_snapshot_count);
+      const firstReportDate = isPR ? trend.first_pr_report_date : trend.first_slot_report_date;
+      const latestReportDate = isPR ? trend.latest_pr_report_date : trend.latest_slot_report_date;
+      const firstCutoffValue = isPR ? trend.first_pr_cutoff : trend.first_slot_csp_cutoff;
+      const daysBehind = countWorkingDays(latestCutoffValue, submissionDate);
+      const slotRange = !isPR && trend.latest_slot_csp_low_date
+        ? ` Latest reported slot-booking CSP range: ${formatDate(new Date(`${trend.latest_slot_csp_low_date}T00:00:00Z`))}–${latestCutoff}.`
+        : "";
+      const communityDate = trend.latest_community_report_date
+        ? formatDate(new Date(`${trend.latest_community_report_date}T00:00:00Z`))
+        : "";
+      const pendingSummary = isPR && trend.latest_pr_pending != null && communityDate
+        ? ` The ${communityDate} group snapshot listed ${trend.latest_pr_pending} PR-pending applicants.`
+        : "";
+      const communitySummary = !isPR && trend.latest_slots_reported != null
+        ? ` The ${communityDate} group snapshot reported ${trend.latest_slots_reported} slots that day and ${trend.latest_slots_completed ?? 0} completed overall.`
+        : "";
+      if (submissionDate <= latestCutoffValue) {
+        return isPR
+          ? `Latest group PR cutoff: ${latestCutoff}. This does not confirm an individual PR email.${pendingSummary}`
+          : `Latest group VFS booking CSP cutoff: ${latestCutoff}.${slotRange}${communitySummary}`;
+      }
+
+      const reportWorkdays = countWorkingDays(firstReportDate, latestReportDate);
       const cutoffAdvanceDays = Math.round(
-        (new Date(`${trend.latest_pr_cutoff}T00:00:00Z`) - new Date(`${trend.first_pr_cutoff}T00:00:00Z`)) / 86400000
+        (new Date(`${latestCutoffValue}T00:00:00Z`) - new Date(`${firstCutoffValue}T00:00:00Z`)) / 86400000
       );
-      if (observationCount < 3 || reportWorkdays < 5 || cutoffAdvanceDays <= 0) {
-        return `Latest group PR cutoff: ${latestCutoff}. More daily snapshots across at least 5 working days are needed before its trend can safely adjust your estimate.`;
+      if (reportCount < 3 || reportWorkdays < 5 || cutoffAdvanceDays <= 0) {
+        return isPR
+          ? `Latest group PR cutoff: ${latestCutoff}. More daily snapshots across at least 5 working days are needed before its trend can safely adjust your estimate.${pendingSummary}`
+          : `Latest group VFS booking CSP cutoff: ${latestCutoff}.${slotRange}${communitySummary} More dated snapshots are needed before a slot-queue trend can safely adjust the estimate.`;
       }
 
       const cutoffRate = cutoffAdvanceDays / reportWorkdays;
       if (cutoffRate < 0.1 || cutoffRate > 2) {
-        return `Latest group PR cutoff: ${latestCutoff}. The recent cutoff movement is too uneven to project reliably yet.`;
+        return `Latest group ${isPR ? "PR" : "VFS booking"} cutoff: ${latestCutoff}. The recent cutoff movement is too uneven to project reliably yet.${slotRange}${communitySummary}`;
       }
 
-      const daysBehind = countWorkingDays(trend.latest_pr_cutoff, submissionDate);
       const projectedWorkdays = Math.ceil(daysBehind / cutoffRate);
-      const estimateStart = addDays(trend.latest_report_date, Math.max(1, projectedWorkdays - 2));
-      const estimateEnd = addDays(trend.latest_report_date, projectedWorkdays + 2);
-      return `Daily cutoff-trend estimate: ${formatDate(estimateStart)} – ${formatDate(estimateEnd)} (rough queue projection from ${observationCount} snapshots; not an individual PR guarantee).`;
+      const estimateStart = addDays(latestReportDate, Math.max(1, projectedWorkdays - 2));
+      const estimateEnd = addDays(latestReportDate, projectedWorkdays + 2);
+      return `Daily ${isPR ? "PR" : "VFS slot"} cutoff-trend estimate: ${formatDate(estimateStart)} – ${formatDate(estimateEnd)} (rough group-queue projection from ${reportCount} snapshots; not an individual outcome guarantee).${slotRange}${communitySummary}`;
     }
 
     function renderForecast(category, submissionDate) {
@@ -560,6 +590,7 @@
 
       const milestones = [
         { label: "PR/payment received", samples: data.pr_samples, low: data.pr_p25_days, median: data.pr_median_days, high: data.pr_p75_days, source: data.pr_source },
+        { label: "Correction received", samples: data.correction_samples, low: data.correction_p25_days, median: data.correction_median_days, high: data.correction_p75_days },
         { label: "VFS slot booking mail", samples: data.vfs_book_samples, low: data.vfs_book_p25_days, median: data.vfs_book_median_days, high: data.vfs_book_p75_days, source: data.vfs_book_source },
         { label: "VFS appointment", samples: data.appointment_samples, low: data.appointment_p25_days, median: data.appointment_median_days, high: data.appointment_p75_days, source: data.appointment_source }
       ];
@@ -571,7 +602,22 @@
         title.textContent = milestone.label;
         const detail = document.createElement("p");
         detail.className = "note";
+        const heading = document.createElement("div");
+        heading.className = "forecast-heading";
+        const badge = document.createElement("span");
+        badge.className = "source-badge";
+        const groupBadge = document.createElement("span");
+        groupBadge.className = "source-badge group";
         let forecastText;
+        if (milestone.samples >= 5) {
+          badge.textContent = `${milestone.samples} contributor reports`;
+          badge.classList.add("live");
+        } else if (milestone.source && milestone.source !== "Live private reports needed") {
+          badge.textContent = "Historical baseline";
+        } else {
+          badge.textContent = "Collecting reports";
+          badge.classList.add("waiting");
+        }
         if (
           milestone.samples < 5 &&
           milestone.source &&
@@ -589,16 +635,24 @@
           const high = formatDate(addDays(submissionDate, milestone.high));
           forecastText = `Estimated range: ${low} – ${high} (middle estimate: ${median}; based on ${milestone.samples} reports).`;
         }
-        detail.textContent = milestone.label === "PR/payment received"
-          ? `${forecastText} ${getPRCutoffTrendNote(category, submissionDate)}`
-          : forecastText;
-        row.append(title, detail);
+        const groupTrend = milestone.label === "PR/payment received"
+          ? getCutoffTrendNote(category, submissionDate, "pr")
+          : milestone.label === "VFS slot booking mail"
+            ? getCutoffTrendNote(category, submissionDate, "slot")
+            : "";
+        detail.textContent = groupTrend ? `${forecastText} ${groupTrend}` : forecastText;
+        heading.append(title, badge);
+        if (groupTrend) {
+          groupBadge.textContent = "Daily group data";
+          heading.append(groupBadge);
+        }
+        row.append(heading, detail);
         results.append(row);
       }
     }
 
     async function loadForecastStats() {
-      const [forecastResponse, offDaysResponse, trendResponse] = await Promise.all([
+      const [forecastResponse, offDaysResponse, trendResponse, correctionResponse] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
           headers: {
             apikey: SUPABASE_KEY,
@@ -616,6 +670,12 @@
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
           }
+        }).catch(() => null),
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_correction_forecast_stats`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
         }).catch(() => null)
       ]);
       if (!forecastResponse.ok) throw new Error(`Forecast stats request failed (${forecastResponse.status}).`);
@@ -626,6 +686,17 @@
         for (const row of rows) if (row.off_day) offDays.add(row.off_day);
       }
       if (trendResponse?.ok) prCutoffTrends = await trendResponse.json();
+      if (correctionResponse?.ok) {
+        const correctionRows = await correctionResponse.json();
+        for (const row of forecastStats) {
+          const correction = correctionRows.find(item => item.category === row.category);
+          if (!correction) continue;
+          row.correction_samples = correction.correction_samples;
+          row.correction_p25_days = correction.correction_p25_days;
+          row.correction_median_days = correction.correction_median_days;
+          row.correction_p75_days = correction.correction_p75_days;
+        }
+      }
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

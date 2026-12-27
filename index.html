@@ -146,6 +146,10 @@
     .forecast-row:nth-child(2) .forecast-date { background: linear-gradient(120deg, #c2417a, #e87932); }
     .forecast-row:nth-child(3) .forecast-date { background: linear-gradient(120deg, #2563eb, #0891b2); }
     .forecast-row:nth-child(4) .forecast-date { background: linear-gradient(120deg, #7c3aed, #c026d3); }
+    .forecast-ai { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .forecast-ai-title { margin: 0 0 4px; color: var(--accent); }
+    .forecast-ai-note { margin: 0; color: var(--muted); font-size: .85rem; }
+    .forecast-ai .forecast-date { background: linear-gradient(120deg, #d97706, #db2777); }
     footer { padding: 30px 4px 10px; color: var(--muted); font-size: .85rem; }
 
     .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
@@ -495,6 +499,7 @@
 
     let forecastStats = [];
     let prCutoffTrends = [];
+    let aiForecasts = [];
     const offDays = new Set();
 
     function addDays(dateValue, days) {
@@ -668,10 +673,44 @@
         row.append(title, estimate);
         results.append(row);
       }
+
+      const aiForecast = aiForecasts.find(row => row.category === category);
+      if (aiForecast) {
+        const aiMilestones = [
+          ["PR/payment received", aiForecast.pr_days],
+          ["Correction received", aiForecast.correction_days],
+          ["VFS slot booking mail", aiForecast.vfs_booking_days],
+          ["VFS appointment", aiForecast.appointment_days]
+        ];
+        const availableAiMilestones = aiMilestones.filter(([, days]) => Number.isInteger(days) && days >= 0);
+        if (availableAiMilestones.length) {
+          const aiSection = document.createElement("section");
+          aiSection.className = "forecast-ai";
+          const aiTitle = document.createElement("h3");
+          aiTitle.className = "forecast-ai-title";
+          aiTitle.textContent = "Claude AI advisory";
+          const aiNote = document.createElement("p");
+          aiNote.className = "forecast-ai-note";
+          aiNote.textContent = `An experimental estimate generated ${formatDate(new Date(aiForecast.generated_at))}; use the statistical dates above as the primary forecast.`;
+          aiSection.append(aiTitle, aiNote);
+          for (const [label, days] of availableAiMilestones) {
+            const row = document.createElement("div");
+            row.className = "forecast-row";
+            const title = document.createElement("strong");
+            title.textContent = label;
+            const estimate = document.createElement("span");
+            estimate.className = "forecast-date";
+            estimate.textContent = formatDate(addDays(submissionDate, days));
+            row.append(title, estimate);
+            aiSection.append(row);
+          }
+          results.append(aiSection);
+        }
+      }
     }
 
     async function loadForecastStats() {
-      const [forecastInputsResponse, offDaysResponse, trendResponse] = await Promise.all([
+      const [forecastInputsResponse, offDaysResponse, trendResponse, aiForecastResponse] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_inputs`, {
           headers: {
             apikey: SUPABASE_KEY,
@@ -685,6 +724,12 @@
           }
         }).catch(() => null),
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_pr_cutoff_trend`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        }).catch(() => null),
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_ai_forecast`, {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
@@ -736,6 +781,7 @@
         for (const row of rows) if (row.off_day) offDays.add(row.off_day);
       }
       if (trendResponse?.ok) prCutoffTrends = await trendResponse.json();
+      if (aiForecastResponse?.ok) aiForecasts = await aiForecastResponse.json();
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

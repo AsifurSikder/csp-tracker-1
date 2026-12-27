@@ -150,8 +150,6 @@
 
     .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
     .forecast-form-grid button { width: auto; min-width: 180px; }
-    .status-strip { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); color: var(--muted); }
-    .status-strip::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
 
     @media (max-width: 720px) {
       main { padding: 10px 12px 36px; }
@@ -211,8 +209,6 @@
         <p class="note">Latest reported CSP submission cutoff for PR/payment-link updates.</p>
       </article>
     </section>
-    <p id="dataStatus" class="status-strip" role="status" aria-live="polite">Loading the latest Bashig community data…</p>
-
     <section class="card" style="margin-top:16px" aria-labelledby="vfsTitle">
       <h2 id="vfsTitle">VFS appointment slot updates</h2>
       <p class="note">Latest PR/VFS payment cutoff reported for applicants who received appointment slots:</p>
@@ -737,7 +733,6 @@
     }
 
     async function loadBashigTotals() {
-      const status = document.getElementById("dataStatus");
       try {
         const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_public_totals`, {
           headers: {
@@ -766,10 +761,8 @@
             vfsCard.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
           }
         }
-        status.textContent = "Names and individual dates remain private; these are group totals only.";
       } catch (error) {
         console.error(error);
-        status.textContent = "Community totals are temporarily unavailable. No individual applicant details are displayed.";
       }
     }
 

@@ -301,6 +301,14 @@
             </div>
           </label>
           <input id="correctionReceivedDateIso" name="correction_received_date" type="hidden">
+          <label>What type of correction did you receive? (Optional)
+            <textarea id="correctionDescription" name="correction_description" rows="3" maxlength="500" data-optional placeholder="Describe the requested changes without including personal or application-identifying details."></textarea>
+          </label>
+          <label class="toggle-row">
+            <input id="correctionAiConsent" name="correction_ai_consent" type="checkbox" data-optional>
+            <span class="toggle" aria-hidden="true"></span>
+            <span>I agree this description may be anonymized and sent to an AI service to draft a summary. It will only be published after review.</span>
+          </label>
           <label>Date VFS fees were submitted
             <div class="date-entry">
               <input id="vfsFeeSubmittedDate" class="date-display" data-date-target="vfsFeeSubmittedDateIso" data-calendar-target="vfsFeeSubmittedDatePicker" type="text" inputmode="text" maxlength="10" placeholder="DD/MM/YYYY" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Enter the date as DD/MM/YYYY">
@@ -447,10 +455,11 @@
       for (const [id, visible] of fieldSets) {
         const fieldSet = document.getElementById(id);
         fieldSet.hidden = !visible;
-        fieldSet.querySelectorAll('input:not([type="hidden"]):not(.calendar-picker)').forEach(input => {
-          input.required = visible;
+        fieldSet.querySelectorAll('input:not([type="hidden"]):not(.calendar-picker), textarea').forEach(input => {
+          input.required = visible && !input.hasAttribute("data-optional");
           if (!visible) {
             input.value = "";
+            if (input.type === "checkbox") input.checked = false;
             if (input.dataset.dateTarget) syncDateInput(input);
           }
         });
@@ -802,6 +811,8 @@
         p_csp_submission_date: fields.get("csp_submission_date"),
         p_pr_received_date: null,
         p_correction_received_date: null,
+        p_correction_description: null,
+        p_correction_ai_consent: false,
         p_vfs_fee_submitted_at: null,
         p_vfs_slot_booked_date: null,
         p_vfs_appointment_date: null
@@ -810,6 +821,8 @@
         payload.p_pr_received_date = fields.get("pr_received_date");
       } else if (fields.get("update_status") === "correction_received") {
         payload.p_correction_received_date = fields.get("correction_received_date");
+        payload.p_correction_description = String(fields.get("correction_description") || "").trim() || null;
+        payload.p_correction_ai_consent = fields.get("correction_ai_consent") === "on";
         payload.p_vfs_fee_submitted_at = fields.get("vfs_fee_submitted_at");
       } else if (fields.get("update_status") === "vfs_slot_booked") {
         payload.p_vfs_slot_booked_date = fields.get("vfs_slot_booked_date");

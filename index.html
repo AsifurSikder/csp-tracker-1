@@ -140,9 +140,8 @@
     .forecast-row strong { color: var(--text); }
     .forecast-date { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: linear-gradient(120deg, #5b4bdb, #0e9f9a); color: #fff; font-size: .92rem; font-weight: 800; text-align: center; }
     .forecast-row:nth-child(2) .forecast-date { background: linear-gradient(120deg, #c2417a, #e87932); }
-    .forecast-row:nth-child(3) .forecast-date { background: linear-gradient(120deg, #15803d, #0d9488); }
-    .forecast-row:nth-child(4) .forecast-date { background: linear-gradient(120deg, #2563eb, #0891b2); }
-    .forecast-row:nth-child(5) .forecast-date { background: linear-gradient(120deg, #7c3aed, #c026d3); }
+    .forecast-row:nth-child(3) .forecast-date { background: linear-gradient(120deg, #2563eb, #0891b2); }
+    .forecast-row:nth-child(4) .forecast-date { background: linear-gradient(120deg, #7c3aed, #c026d3); }
     footer { padding: 30px 4px 10px; color: var(--muted); font-size: .85rem; }
 
     .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
@@ -638,7 +637,6 @@
       const milestones = [
         { label: "PR/payment received", samples: data.pr_samples, contributorDays: data.pr_contributor_median_days, historicalDays: data.pr_historical_median_days, fallbackDays: data.pr_median_days, dailyStage: "pr" },
         { label: "Correction received", samples: data.correction_samples, contributorDays: data.correction_contributor_median_days },
-        { label: "VFS fees submitted", samples: data.vfs_fee_samples, contributorDays: data.vfs_fee_contributor_median_days },
         { label: "VFS slot booking mail", samples: data.vfs_book_samples, contributorDays: data.vfs_book_contributor_median_days, historicalDays: data.vfs_book_historical_median_days, fallbackDays: data.vfs_book_median_days, dailyStage: "slot" },
         { label: "VFS appointment", samples: data.appointment_samples, contributorDays: data.appointment_contributor_median_days, historicalDays: data.appointment_historical_median_days, fallbackDays: data.appointment_median_days }
       ];

@@ -496,6 +496,7 @@
     let forecastStats = [];
     let prCutoffTrends = [];
     let trainedForecasts = [];
+    let trainedQueueTrends = [];
     const offDays = new Set();
 
     function addDays(dateValue, days) {
@@ -596,9 +597,19 @@
       }
       intervalRates.sort((left, right) => left - right);
       const middleRate = Math.floor(intervalRates.length / 2);
-      const cutoffRate = intervalRates.length % 2
+      const recentObservedRate = intervalRates.length % 2
         ? intervalRates[middleRate]
         : (intervalRates[middleRate - 1] + intervalRates[middleRate]) / 2;
+      const queueModel = trainedQueueTrends.find(row =>
+        row.category === category &&
+        row.milestone === (isPR ? "pr" : "vfs_booking") &&
+        row.latest_report_date === latestReportDate &&
+        row.latest_cutoff_date === latestCutoffValue
+      );
+      const learnedRate = Number(queueModel?.cutoff_days_per_workday);
+      const cutoffRate = Number.isFinite(learnedRate) && learnedRate >= 0.1 && learnedRate <= 2
+        ? learnedRate
+        : recentObservedRate;
       if (cutoffRate < 0.1 || cutoffRate > 2) return null;
 
       const daysBehind = countWorkingDays(latestCutoffValue, submissionDate);
@@ -706,7 +717,7 @@
     }
 
     async function loadForecastStats() {
-      const [forecastInputsResponse, offDaysResponse, trendResponse, trainedForecastResponse] = await Promise.all([
+      const [forecastInputsResponse, offDaysResponse, trendResponse, trainedForecastResponse, trainedQueueResponse] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_inputs`, {
           headers: {
             apikey: SUPABASE_KEY,
@@ -726,6 +737,12 @@
           }
         }).catch(() => null),
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_trained_forecasts`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        }).catch(() => null),
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_trained_queue_trends`, {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
@@ -778,6 +795,7 @@
       }
       if (trendResponse?.ok) prCutoffTrends = await trendResponse.json();
       if (trainedForecastResponse?.ok) trainedForecasts = await trainedForecastResponse.json();
+      if (trainedQueueResponse?.ok) trainedQueueTrends = await trainedQueueResponse.json();
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

@@ -16,6 +16,17 @@ function calendarDaysBetween(start, end) {
   return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
 }
 
+function countWorkingDays(start, end) {
+  const date = new Date(`${start}T00:00:00Z`);
+  const last = new Date(`${end}T00:00:00Z`);
+  let count = 0;
+  while (date < last) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (![0, 5, 6].includes(date.getUTCDay())) count += 1;
+  }
+  return count;
+}
+
 function trainingRows(examples, category, field) {
   return examples
     .filter(row =>
@@ -83,6 +94,70 @@ function meanAbsoluteError(rows, predictor) {
   return rows.reduce((sum, row) => sum + Math.abs(row.delay - predictor(row)), 0) / rows.length;
 }
 
+function trainQueuePace(series, category, milestone, cutoffKey, lowCutoffKey = null) {
+  const snapshots = series
+    .filter(row =>
+      typeof row.report_date === "string" &&
+      typeof row[cutoffKey] === "string" &&
+      Number.isFinite(Date.parse(`${row.report_date}T00:00:00Z`)) &&
+      Number.isFinite(Date.parse(`${row[cutoffKey]}T00:00:00Z`))
+    )
+    .map(row => {
+      const highCutoff = Date.parse(`${row[cutoffKey]}T00:00:00Z`);
+      const lowCutoff = lowCutoffKey && typeof row[lowCutoffKey] === "string"
+        ? Date.parse(`${row[lowCutoffKey]}T00:00:00Z`)
+        : NaN;
+      return {
+        ...row,
+        model_cutoff_date: Number.isFinite(lowCutoff)
+          ? new Date((lowCutoff + highCutoff) / 2).toISOString().slice(0, 10)
+          : row[cutoffKey]
+      };
+    })
+    .sort((left, right) => left.report_date.localeCompare(right.report_date));
+  if (snapshots.length < 3) return null;
+
+  const first = snapshots[0];
+  const latest = snapshots.at(-1);
+  const spanWorkdays = countWorkingDays(first.report_date, latest.report_date);
+  const cutoffAdvance = calendarDaysBetween(first.model_cutoff_date, latest.model_cutoff_date);
+  if (spanWorkdays < 5 || cutoffAdvance <= 0) return null;
+
+  const points = snapshots.map(snapshot => {
+    const ageWorkdays = countWorkingDays(snapshot.report_date, latest.report_date);
+    return {
+      x: countWorkingDays(first.report_date, snapshot.report_date),
+      y: calendarDaysBetween(first.model_cutoff_date, snapshot.model_cutoff_date),
+      weight: 2 ** (-ageWorkdays / 10)
+    };
+  });
+  const totalWeight = points.reduce((sum, point) => sum + point.weight, 0);
+  const meanX = points.reduce((sum, point) => sum + point.x * point.weight, 0) / totalWeight;
+  const meanY = points.reduce((sum, point) => sum + point.y * point.weight, 0) / totalWeight;
+  const covariance = points.reduce(
+    (sum, point) => sum + point.weight * (point.x - meanX) * (point.y - meanY),
+    0
+  );
+  const variance = points.reduce(
+    (sum, point) => sum + point.weight * (point.x - meanX) ** 2,
+    0
+  );
+  if (variance < 1) return null;
+  const rate = covariance / variance;
+  if (!Number.isFinite(rate) || rate < 0.1 || rate > 2) return null;
+
+  return {
+    category,
+    milestone,
+    report_count: snapshots.length,
+    first_report_date: first.report_date,
+    latest_report_date: latest.report_date,
+    first_cutoff_date: first[cutoffKey],
+    latest_cutoff_date: latest[cutoffKey],
+    cutoff_days_per_workday: Number(rate.toFixed(4))
+  };
+}
+
 function train(rows, category, milestone) {
   if (rows.length < MINIMUM_TRAINING_SAMPLES) return null;
   const submissionDates = [...new Set(rows.map(row => row.submissionDate))];
@@ -132,13 +207,25 @@ module.exports = async function trainForecastModel(req, res) {
       Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
       "Content-Type": "application/json"
     };
-    const examplesResponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_training_examples`, {
-      method: "POST",
-      headers,
-      body: "{}"
-    });
-    if (!examplesResponse.ok) throw new Error("Could not read anonymized training examples.");
-    const examples = await examplesResponse.json();
+    const [examplesResponse, trendResponse] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_training_examples`, {
+        method: "POST",
+        headers,
+        body: "{}"
+      }),
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_pr_cutoff_trend`, {
+        method: "POST",
+        headers,
+        body: "{}"
+      })
+    ]);
+    if (!examplesResponse.ok || !trendResponse.ok) {
+      throw new Error("Could not read anonymized training examples and daily snapshots.");
+    }
+    const [examples, trends] = await Promise.all([
+      examplesResponse.json(),
+      trendResponse.json()
+    ]);
     const models = [];
     for (const category of ["bachelor", "masters"]) {
       for (const [milestone, field] of Object.entries(MILESTONES)) {
@@ -165,10 +252,45 @@ module.exports = async function trainForecastModel(req, res) {
       if (!saveResponse.ok) throw new Error("Could not save trained forecast models.");
     }
 
+    const queueTrends = [];
+    for (const trend of trends) {
+      const prSnapshots = Array.isArray(trend.pr_daily_series) ? trend.pr_daily_series : [];
+      const slotSnapshots = Array.isArray(trend.slot_daily_series) ? trend.slot_daily_series : [];
+      const prModel = trainQueuePace(prSnapshots, trend.category, "pr", "cutoff_date");
+      const slotModel = trainQueuePace(
+        slotSnapshots,
+        trend.category,
+        "vfs_booking",
+        "high_date",
+        "low_date"
+      );
+      if (prModel) queueTrends.push(prModel);
+      if (slotModel) queueTrends.push(slotModel);
+    }
+
+    if (queueTrends.length) {
+      const queueSaveResponse = await fetch(
+        `${SUPABASE_URL}/rest/v1/bashig_trained_queue_trends?on_conflict=category,milestone`,
+        {
+          method: "POST",
+          headers: {
+            ...headers,
+            Prefer: "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify(queueTrends.map(model => ({
+            ...model,
+            trained_at: new Date().toISOString()
+          })))
+        }
+      );
+      if (!queueSaveResponse.ok) throw new Error("Could not save trained daily queue models.");
+    }
+
     return res.status(200).json({
       ok: true,
       trained_models: models.length,
-      models_in_use: models.filter(model => model.use_model).length
+      models_in_use: models.filter(model => model.use_model).length,
+      queue_trend_models: queueTrends.length
     });
   } catch (error) {
     console.error("Forecast model training failed:", error.message);

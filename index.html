@@ -146,10 +146,6 @@
     .forecast-row:nth-child(2) .forecast-date { background: linear-gradient(120deg, #c2417a, #e87932); }
     .forecast-row:nth-child(3) .forecast-date { background: linear-gradient(120deg, #2563eb, #0891b2); }
     .forecast-row:nth-child(4) .forecast-date { background: linear-gradient(120deg, #7c3aed, #c026d3); }
-    .forecast-ai { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-    .forecast-ai-title { margin: 0 0 4px; color: var(--accent); }
-    .forecast-ai-note { margin: 0; color: var(--muted); font-size: .85rem; }
-    .forecast-ai .forecast-date { background: linear-gradient(120deg, #d97706, #db2777); }
     footer { padding: 30px 4px 10px; color: var(--muted); font-size: .85rem; }
 
     .forecast-form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; }
@@ -499,7 +495,7 @@
 
     let forecastStats = [];
     let prCutoffTrends = [];
-    let aiForecasts = [];
+    let trainedForecasts = [];
     const offDays = new Set();
 
     function addDays(dateValue, days) {
@@ -620,6 +616,21 @@
       };
       if (milestone.samples >= 5) addOffsetCandidate(milestone.contributorDays);
       addOffsetCandidate(milestone.historicalDays);
+      if (milestone.modelKey) {
+        const model = trainedForecasts.find(row =>
+          row.category === category &&
+          row.milestone === milestone.modelKey &&
+          row.use_model
+        );
+        if (model) {
+          const dateDelta = countCalendarDays(model.reference_submission_date, submissionDate) / 365;
+          const modelDays = Number(model.intercept_calendar_days) +
+            Number(model.slope_calendar_days_per_year) * dateDelta;
+          if (Number.isFinite(modelDays) && modelDays >= 0 && modelDays <= 730) {
+            candidates.push(addCalendarDaysAndSkipClosures(submissionDate, modelDays));
+          }
+        }
+      }
       if (milestone.dailyStage) {
         const dailyEstimate = getDailyQueueEstimateDate(category, submissionDate, milestone.dailyStage);
         if (dailyEstimate) candidates.push(dailyEstimate);
@@ -640,6 +651,24 @@
       return estimate;
     }
 
+    function countCalendarDays(startDate, endDate) {
+      return Math.round(
+        (new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`)) / 86400000
+      );
+    }
+
+    function addCalendarDaysAndSkipClosures(dateValue, days) {
+      const date = new Date(`${dateValue}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + Math.round(days));
+      while (
+        [0, 5, 6].includes(date.getUTCDay()) ||
+        offDays.has(date.toISOString().slice(0, 10))
+      ) {
+        date.setUTCDate(date.getUTCDate() + 1);
+      }
+      return date;
+    }
+
     function renderForecast(category, submissionDate) {
       const results = document.getElementById("forecastResults");
       const data = forecastStats.find(row => row.category === category);
@@ -649,10 +678,10 @@
       }
 
       const milestones = [
-        { label: "PR/payment received", samples: data.pr_samples, contributorDays: data.pr_contributor_median_days, historicalDays: data.pr_historical_median_days, fallbackDays: data.pr_median_days, dailyStage: "pr" },
-        { label: "Correction received", samples: data.correction_samples, contributorDays: data.correction_contributor_median_days },
-        { label: "VFS slot booking mail", samples: data.vfs_book_samples, contributorDays: data.vfs_book_contributor_median_days, historicalDays: data.vfs_book_historical_median_days, fallbackDays: data.vfs_book_median_days, dailyStage: "slot" },
-        { label: "VFS appointment", samples: data.appointment_samples, contributorDays: data.appointment_contributor_median_days, historicalDays: data.appointment_historical_median_days, fallbackDays: data.appointment_median_days }
+        { label: "PR/payment received", modelKey: "pr", samples: data.pr_samples, contributorDays: data.pr_contributor_median_days, historicalDays: data.pr_historical_median_days, fallbackDays: data.pr_median_days, dailyStage: "pr" },
+        { label: "Correction received", modelKey: "correction", samples: data.correction_samples, contributorDays: data.correction_contributor_median_days },
+        { label: "VFS slot booking mail", modelKey: "vfs_booking", samples: data.vfs_book_samples, contributorDays: data.vfs_book_contributor_median_days, historicalDays: data.vfs_book_historical_median_days, fallbackDays: data.vfs_book_median_days, dailyStage: "slot" },
+        { label: "VFS appointment", modelKey: "appointment", samples: data.appointment_samples, contributorDays: data.appointment_contributor_median_days, historicalDays: data.appointment_historical_median_days, fallbackDays: data.appointment_median_days }
       ];
       results.replaceChildren();
       for (const milestone of milestones) {
@@ -674,43 +703,10 @@
         results.append(row);
       }
 
-      const aiForecast = aiForecasts.find(row => row.category === category);
-      if (aiForecast) {
-        const aiMilestones = [
-          ["PR/payment received", aiForecast.pr_days],
-          ["Correction received", aiForecast.correction_days],
-          ["VFS slot booking mail", aiForecast.vfs_booking_days],
-          ["VFS appointment", aiForecast.appointment_days]
-        ];
-        const availableAiMilestones = aiMilestones.filter(([, days]) => Number.isInteger(days) && days >= 0);
-        if (availableAiMilestones.length) {
-          const aiSection = document.createElement("section");
-          aiSection.className = "forecast-ai";
-          const aiTitle = document.createElement("h3");
-          aiTitle.className = "forecast-ai-title";
-          aiTitle.textContent = "Claude AI advisory";
-          const aiNote = document.createElement("p");
-          aiNote.className = "forecast-ai-note";
-          aiNote.textContent = `An experimental estimate generated ${formatDate(new Date(aiForecast.generated_at))}; use the statistical dates above as the primary forecast.`;
-          aiSection.append(aiTitle, aiNote);
-          for (const [label, days] of availableAiMilestones) {
-            const row = document.createElement("div");
-            row.className = "forecast-row";
-            const title = document.createElement("strong");
-            title.textContent = label;
-            const estimate = document.createElement("span");
-            estimate.className = "forecast-date";
-            estimate.textContent = formatDate(addDays(submissionDate, days));
-            row.append(title, estimate);
-            aiSection.append(row);
-          }
-          results.append(aiSection);
-        }
-      }
     }
 
     async function loadForecastStats() {
-      const [forecastInputsResponse, offDaysResponse, trendResponse, aiForecastResponse] = await Promise.all([
+      const [forecastInputsResponse, offDaysResponse, trendResponse, trainedForecastResponse] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_inputs`, {
           headers: {
             apikey: SUPABASE_KEY,
@@ -729,7 +725,7 @@
             Authorization: `Bearer ${SUPABASE_KEY}`
           }
         }).catch(() => null),
-        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_ai_forecast`, {
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_latest_trained_forecasts`, {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
@@ -781,7 +777,7 @@
         for (const row of rows) if (row.off_day) offDays.add(row.off_day);
       }
       if (trendResponse?.ok) prCutoffTrends = await trendResponse.json();
-      if (aiForecastResponse?.ok) aiForecasts = await aiForecastResponse.json();
+      if (trainedForecastResponse?.ok) trainedForecasts = await trainedForecastResponse.json();
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

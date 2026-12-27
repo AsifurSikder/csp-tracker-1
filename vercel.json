@@ -1,8 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/refresh-ai-forecast",
-      "schedule": "0 0 * * *"
+      "path": "/api/train-forecast-model",
+      "schedule": "0 2 * * 1"
     }
   ]
 }

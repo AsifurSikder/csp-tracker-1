@@ -480,6 +480,7 @@
     }
 
     let forecastStats = [];
+    let prCutoffTrends = [];
     const offDays = new Set();
 
     function addDays(dateValue, days) {
@@ -506,6 +507,49 @@
       }).format(date);
     }
 
+    function countWorkingDays(startDate, endDate) {
+      const current = new Date(`${startDate}T00:00:00Z`);
+      const end = new Date(`${endDate}T00:00:00Z`);
+      let count = 0;
+      while (current < end) {
+        current.setUTCDate(current.getUTCDate() + 1);
+        const iso = current.toISOString().slice(0, 10);
+        const day = current.getUTCDay();
+        if (day !== 5 && day !== 6 && day !== 0 && !offDays.has(iso)) count += 1;
+      }
+      return count;
+    }
+
+    function getPRCutoffTrendNote(category, submissionDate) {
+      const trend = prCutoffTrends.find(row => row.category === category);
+      if (!trend?.latest_pr_cutoff) return "Daily PR cutoffs are not available yet; using the historical estimate.";
+
+      const latestCutoff = formatDate(new Date(`${trend.latest_pr_cutoff}T00:00:00Z`));
+      if (submissionDate <= trend.latest_pr_cutoff) {
+        return `Latest group PR cutoff: ${latestCutoff}. This does not confirm an individual PR email.`;
+      }
+
+      const observationCount = Number(trend.snapshot_count);
+      const reportWorkdays = countWorkingDays(trend.first_report_date, trend.latest_report_date);
+      const cutoffAdvanceDays = Math.round(
+        (new Date(`${trend.latest_pr_cutoff}T00:00:00Z`) - new Date(`${trend.first_pr_cutoff}T00:00:00Z`)) / 86400000
+      );
+      if (observationCount < 3 || reportWorkdays < 5 || cutoffAdvanceDays <= 0) {
+        return `Latest group PR cutoff: ${latestCutoff}. More daily snapshots across at least 5 working days are needed before its trend can safely adjust your estimate.`;
+      }
+
+      const cutoffRate = cutoffAdvanceDays / reportWorkdays;
+      if (cutoffRate < 0.1 || cutoffRate > 2) {
+        return `Latest group PR cutoff: ${latestCutoff}. The recent cutoff movement is too uneven to project reliably yet.`;
+      }
+
+      const daysBehind = countWorkingDays(trend.latest_pr_cutoff, submissionDate);
+      const projectedWorkdays = Math.ceil(daysBehind / cutoffRate);
+      const estimateStart = addDays(trend.latest_report_date, Math.max(1, projectedWorkdays - 2));
+      const estimateEnd = addDays(trend.latest_report_date, projectedWorkdays + 2);
+      return `Daily cutoff-trend estimate: ${formatDate(estimateStart)} – ${formatDate(estimateEnd)} (rough queue projection from ${observationCount} snapshots; not an individual PR guarantee).`;
+    }
+
     function renderForecast(category, submissionDate) {
       const results = document.getElementById("forecastResults");
       const data = forecastStats.find(row => row.category === category);
@@ -527,6 +571,7 @@
         title.textContent = milestone.label;
         const detail = document.createElement("p");
         detail.className = "note";
+        let forecastText;
         if (
           milestone.samples < 5 &&
           milestone.source &&
@@ -535,22 +580,25 @@
           const low = formatDate(addDays(submissionDate, milestone.low));
           const median = formatDate(addDays(submissionDate, milestone.median));
           const high = formatDate(addDays(submissionDate, milestone.high));
-          detail.textContent = `${milestone.source} range: ${low} – ${high} (middle estimate: ${median}).`;
+          forecastText = `${milestone.source} range: ${low} – ${high} (middle estimate: ${median}).`;
         } else if (milestone.samples < 5 || milestone.low === null || milestone.high === null) {
-          detail.textContent = "Coming soon — at least 5 private reports with this milestone are needed.";
+          forecastText = "Coming soon — at least 5 private reports with this milestone are needed.";
         } else {
           const low = formatDate(addDays(submissionDate, milestone.low));
           const median = formatDate(addDays(submissionDate, milestone.median));
           const high = formatDate(addDays(submissionDate, milestone.high));
-          detail.textContent = `Estimated range: ${low} – ${high} (middle estimate: ${median}; based on ${milestone.samples} reports).`;
+          forecastText = `Estimated range: ${low} – ${high} (middle estimate: ${median}; based on ${milestone.samples} reports).`;
         }
+        detail.textContent = milestone.label === "PR/payment received"
+          ? `${forecastText} ${getPRCutoffTrendNote(category, submissionDate)}`
+          : forecastText;
         row.append(title, detail);
         results.append(row);
       }
     }
 
     async function loadForecastStats() {
-      const [forecastResponse, offDaysResponse] = await Promise.all([
+      const [forecastResponse, offDaysResponse, trendResponse] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_forecast_stats`, {
           headers: {
             apikey: SUPABASE_KEY,
@@ -562,15 +610,22 @@
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
           }
-        })
+        }).catch(() => null),
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/bashig_pr_cutoff_trend`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        }).catch(() => null)
       ]);
       if (!forecastResponse.ok) throw new Error(`Forecast stats request failed (${forecastResponse.status}).`);
       forecastStats = await forecastResponse.json();
-      if (offDaysResponse.ok) {
+      if (offDaysResponse?.ok) {
         offDays.clear();
         const rows = await offDaysResponse.json();
         for (const row of rows) if (row.off_day) offDays.add(row.off_day);
       }
+      if (trendResponse?.ok) prCutoffTrends = await trendResponse.json();
       const fields = new FormData(document.getElementById("forecastForm"));
       if (fields.get("csp_submission_date")) renderForecast(fields.get("category"), fields.get("csp_submission_date"));
       else document.getElementById("forecastResults").textContent = "Choose your category and CSP submission date to see an estimate.";

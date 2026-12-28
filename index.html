@@ -770,7 +770,8 @@
           : Number(snapshot.slot_booked_today) > 0 || Number(snapshot.slot_completed) > 0);
         if (!hasActivity) return null;
       }
-      const intervalRates = [];
+      const QUEUE_HALF_LIFE_WORKDAYS = 6;
+      const weightedRates = [];
       if (Array.isArray(series)) {
         for (let index = 1; index < series.length; index += 1) {
           const previous = series[index - 1];
@@ -780,18 +781,19 @@
           const intervalWorkdays = countWorkingDays(previous.report_date, current.report_date);
           const intervalCutoffDays = cutoffDaysBetween(previousCutoff, currentCutoff);
           if (intervalWorkdays > 0 && intervalCutoffDays >= 0) {
-            intervalRates.push(intervalCutoffDays / intervalWorkdays);
+            const ageWorkdays = countWorkingDays(current.report_date, latestReportDate);
+            weightedRates.push({
+              rate: intervalCutoffDays / intervalWorkdays,
+              weight: 2 ** (-ageWorkdays / QUEUE_HALF_LIFE_WORKDAYS)
+            });
           }
         }
       }
-      if (intervalRates.length < 2) {
-        intervalRates.push(cutoffDaysBetween(firstCutoffValue, latestCutoffValue) / reportWorkdays);
+      if (!weightedRates.length) {
+        weightedRates.push({ rate: cutoffDaysBetween(firstCutoffValue, latestCutoffValue) / reportWorkdays, weight: 1 });
       }
-      intervalRates.sort((left, right) => left - right);
-      const middleRate = Math.floor(intervalRates.length / 2);
-      const recentObservedRate = intervalRates.length % 2
-        ? intervalRates[middleRate]
-        : (intervalRates[middleRate - 1] + intervalRates[middleRate]) / 2;
+      const totalWeight = weightedRates.reduce((sum, item) => sum + item.weight, 0);
+      const observedRate = weightedRates.reduce((sum, item) => sum + item.rate * item.weight, 0) / totalWeight;
       const queueModel = trainedQueueTrends.find(row =>
         row.category === category &&
         row.milestone === (isPR ? "pr" : "vfs_booking") &&
@@ -801,15 +803,25 @@
       const learnedRate = Number(queueModel?.cutoff_days_per_workday);
       const cutoffRate = Number.isFinite(learnedRate) && learnedRate >= 0.1 && learnedRate <= 2
         ? learnedRate
-        : recentObservedRate;
-      if (cutoffRate < 0.1 || cutoffRate > 2) return null;
+        : observedRate;
+      if (!Number.isFinite(cutoffRate) || cutoffRate < 0.1 || cutoffRate > 2) return null;
 
       const daysBehind = countWorkingDays(latestCutoffValue, submissionDate);
-      const projectedWorkdays = Math.ceil(daysBehind / cutoffRate);
-      return addDays(latestReportDate, Math.max(1, projectedWorkdays));
+      const fastRate = Math.min(2, cutoffRate * 1.25);
+      const slowRate = Math.max(0.1, cutoffRate * 0.8);
+      const workdaysAhead = rate => Math.max(1, Math.ceil(daysBehind / rate));
+      return {
+        mid: addDays(latestReportDate, workdaysAhead(cutoffRate)),
+        early: addDays(latestReportDate, workdaysAhead(fastRate)),
+        late: addDays(latestReportDate, workdaysAhead(slowRate))
+      };
     }
 
     function getBestEstimateDate(category, submissionDate, milestone) {
+      if (milestone.dailyStage) {
+        const queue = getDailyQueueEstimateDate(category, submissionDate, milestone.dailyStage);
+        if (queue) return queue.mid;
+      }
       const candidates = [];
       const addOffsetCandidate = days => {
         const value = Number(days);
@@ -833,10 +845,6 @@
             candidates.push(addCalendarDaysAndSkipClosures(submissionDate, modelDays));
           }
         }
-      }
-      if (milestone.dailyStage) {
-        const dailyEstimate = getDailyQueueEstimateDate(category, submissionDate, milestone.dailyStage);
-        if (dailyEstimate) candidates.push(dailyEstimate);
       }
       if (!candidates.length) return null;
 
@@ -902,7 +910,20 @@
         estimate.className = "forecast-date";
         const bestDate = getBestEstimateDate(category, submissionDate, milestone);
         estimate.textContent = bestDate ? formatDate(bestDate) : "Not available";
-        row.append(title, estimate);
+        const queue = milestone.dailyStage
+          ? getDailyQueueEstimateDate(category, submissionDate, milestone.dailyStage)
+          : null;
+        if (queue) {
+          const range = document.createElement("small");
+          range.style.display = "block";
+          range.style.color = "var(--muted)";
+          range.textContent = `Likely between ${formatDate(queue.early)} and ${formatDate(queue.late)}`;
+          const label = document.createElement("div");
+          label.append(title, range);
+          row.append(label, estimate);
+        } else {
+          row.append(title, estimate);
+        }
         results.append(row);
       }
 

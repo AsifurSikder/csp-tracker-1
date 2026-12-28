@@ -225,6 +225,22 @@
       <p class="note">These are reported payment cutoffs linked to receiving a VFS slot, not currently available slots or appointment dates.</p>
     </section>
 
+    <section class="card" style="margin-top:16px" aria-labelledby="correctionTitle">
+      <h2 id="correctionTitle">Correction mail updates</h2>
+      <p class="note">Latest reported cutoff for applicants who have received a correction mail:</p>
+      <div class="grid" style="margin-top:12px">
+        <article class="card" data-correction-category="bachelor">
+          <h2>Bachelor</h2>
+          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-correction-cutoff>Awaiting update</span></p>
+        </article>
+        <article class="card" data-correction-category="masters">
+          <h2>Master's</h2>
+          <p class="cutoff"><span class="signal" aria-hidden="true"></span><span data-correction-cutoff>Awaiting update</span></p>
+        </article>
+      </div>
+      <p class="note">These are reported submission cutoffs for applicants who have received a correction mail, not the number of corrections.</p>
+    </section>
+
     <section class="card" style="margin-top:16px" id="forecast">
       <div class="section-heading">
         <h2>When is my turn?</h2>
@@ -828,6 +844,10 @@
           const vfsCard = document.querySelector(`[data-vfs-category="${row.category}"]`);
           if (vfsCard && row.slot_booked_payment_cutoff) {
             vfsCard.querySelector("[data-slot-cutoff]").textContent = formatCutoff(row.slot_booked_payment_cutoff);
+          }
+          const correctionCard = document.querySelector(`[data-correction-category="${row.category}"]`);
+          if (correctionCard && row.correction_received_cutoff) {
+            correctionCard.querySelector("[data-correction-cutoff]").textContent = formatCutoff(row.correction_received_cutoff);
           }
         }
       } catch (error) {

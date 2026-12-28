@@ -167,6 +167,83 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
     }
+
+    /* ---- Visual polish ---- */
+    body { letter-spacing: -.005em; }
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 12px;
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+      border-radius: 999px;
+      background: var(--success-soft);
+    }
+    h1 {
+      background: linear-gradient(120deg, var(--text) 0%, var(--accent) 65%, #70e1d0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .card {
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), #70e1d0);
+      opacity: .85;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+      box-shadow: var(--shadow);
+    }
+    .card h2 { position: relative; }
+    .cutoff {
+      background: linear-gradient(120deg, var(--accent), #70e1d0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .cutoff .signal { -webkit-text-fill-color: initial; }
+    .note { font-size: .9rem; }
+    .section-heading h2 {
+      position: relative;
+      padding-left: 14px;
+    }
+    .section-heading h2::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12%;
+      bottom: 12%;
+      width: 4px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--accent), #70e1d0);
+    }
+    .verse {
+      position: relative;
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+      background:
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+        var(--verse);
+    }
+    .wall-name { transition: transform .15s ease; }
+    .wall-name:hover { transform: translateY(-1px); }
+    .forecast-row { transition: transform .15s ease, border-color .15s ease; }
+    .forecast-row:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+    .topbar { border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+    footer { border-top: 1px solid var(--line); margin-top: 24px; }
+    button:hover:not(:disabled) { filter: brightness(1.06); }
+    button { transition: filter .15s ease, transform .1s ease; }
+    button:active:not(:disabled) { transform: scale(.98); }
+    @media (max-width: 720px) {
+      .card:hover { transform: none; }
+      .forecast-row:hover { transform: none; }
+    }
   </style>
 </head>
 <body>
